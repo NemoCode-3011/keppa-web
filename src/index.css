@@ -1,0 +1,132 @@
+@import "tailwindcss";
+
+@theme {
+  --color-paper: #F4F2EC;
+  --color-ink: #0E3B2E;
+  --color-lime: #C8F25A;
+  --color-fail: #B4382C;
+  --color-slate: #46535A;
+  --color-slate-bg: #E3E7E9;
+  --color-line: #DDD6C8;
+  --font-sans: "Archivo Variable", system-ui, sans-serif;
+  --font-mono: "Martian Mono", monospace;
+  --radius-stamp: 4px;
+  --radius-btn: 8px;
+  --radius-card: 12px;
+  --radius-sheet: 16px;
+}
+
+body {
+  @apply bg-paper text-ink font-sans;
+}
+
+/* The welcome moment: the check draws in, lines rise, the stamp slams down */
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@keyframes slam {
+  0% {
+    opacity: 0;
+    transform: scale(2.2) rotate(-18deg);
+  }
+
+  60% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-9deg);
+  }
+}
+
+@keyframes sheen {
+  0% {
+    background-position: 120% 0;
+  }
+
+  60%,
+  100% {
+    background-position: -60% 0;
+  }
+}
+
+.draw-check {
+  stroke-dasharray: 60;
+  stroke-dashoffset: 60;
+  animation: draw 0.6s 0.3s ease-out forwards;
+}
+
+.rise {
+  animation: rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.slam {
+  transform: rotate(-9deg);
+  animation: slam 0.45s 1.7s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+
+/* The passport hologram. Lime and mint only, never purple or gold */
+.holo {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(115deg, transparent 30%, rgb(200 242 90 / 0.28) 42%, rgb(120 230 200 / 0.2) 50%, transparent 68%);
+  background-size: 250% 100%;
+  animation: sheen 3.4s ease-in-out infinite;
+}
+
+/* Anyone with "reduce motion" switched on gets a still app */
+@media (prefers-reduced-motion: reduce) {
+
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .draw-check {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* The passport as a real object: it tilts on laptops and its cover swings open */
+.book { transform-style: preserve-3d; transition: transform 0.25s ease-out; }
+.cover {
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  transition: transform 1s cubic-bezier(0.6, 0.05, 0.2, 1);
+}
+.book.is-open .cover { transform: rotateY(-165deg); }
+
+/* Each side of the cover only shows when it faces you */
+.cover-front, .cover-back { backface-visibility: hidden; }
+.cover-back { transform: rotateY(180deg); }
+
+@media (min-width: 768px) {
+  .book:not(.is-open) { transform: rotateY(var(--ry, 0deg)) rotateX(var(--rx, 0deg)); }
+}
+
+/* On laptops, the steps fade out while the passport opens over them */
+.pitch { transition: opacity 0.5s ease; }
+.welcome:has(.book.is-open) .pitch { opacity: 0; }
+/* Holographic foil on the emblem. Light moves with the pointer or phone tilt. */
+.foil {
+  position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen;
+  background: linear-gradient(115deg, transparent 25%, rgb(200 242 90 / 0.45) 42%, rgb(140 235 205 / 0.4) 50%, rgb(200 242 90 / 0.2) 58%, transparent 72%);
+  background-size: 260% 260%;
+  background-position: var(--fx, 50%) var(--fy, 50%);
+  transition: background-position 0.15s ease-out;
+}
