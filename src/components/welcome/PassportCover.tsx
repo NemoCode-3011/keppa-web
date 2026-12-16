@@ -100,10 +100,7 @@ export function PassportCover() {
                 >
                   Create your first job
                 </button>
-                <button
-                  onClick={() => navigate("/home")}
-                  className="h-11 w-full underline"
-                >
+                <button onClick={() => navigate("/home")} className="h-11 w-full underline">
                   Go to dashboard
                 </button>
               </div>
@@ -113,7 +110,6 @@ export function PassportCover() {
           )}
         </section>
 
-        {/* The cover */}
         {/* The cover: a front you see closed, and an inside you see once it opens */}
         <div className="cover absolute inset-0">
           {/* Inside of the cover */}
@@ -125,9 +121,7 @@ export function PassportCover() {
             <p className="text-xs font-extrabold tracking-[0.16em] text-lime/70 [font-stretch:62%]">
               THIS PASSPORT BELONGS TO
             </p>
-            <p className="mt-2 text-2xl font-extrabold text-paper [font-stretch:115%]">
-              {user?.username}
-            </p>
+            <p className="mt-2 text-2xl font-extrabold text-paper [font-stretch:115%]">{user?.username}</p>
             <p className="mt-6 max-w-[220px] text-xs text-[#8FA89B]">
               Every stamp inside is a real payment on Pi. Nobody can fake one.
             </p>
@@ -135,9 +129,72 @@ export function PassportCover() {
 
           {/* Front of the cover */}
           <section className="cover-front absolute inset-0 flex flex-col overflow-hidden bg-ink px-6 pb-8 pt-10 text-paper md:rounded-[6px_16px_16px_6px] md:shadow-[inset_4px_0_0_#0a2c22]">
-            {/* everything that was inside the old cover section goes here, unchanged:
-        the frame, WORK PASSPORT, the emblem with foil, keppa, the headline,
-        the subline, the button, the error and "Works on Pi Network" */}
+            {/* The embossed frame just inside the edge, like a real passport cover */}
+            <div
+              className="pointer-events-none absolute inset-3 rounded-[4px_12px_12px_4px] border border-lime/25"
+              aria-hidden="true"
+            />
+
+            <p className="rise relative text-center text-xs font-extrabold tracking-[0.16em] text-lime [font-stretch:62%]">
+              WORK PASSPORT
+            </p>
+
+            {/* The emblem, with its holographic foil */}
+            <div className="relative mx-auto mt-14 flex h-24 w-24 items-center justify-center overflow-hidden rounded-[24px] border-[1.5px] border-lime">
+              <svg width="58" height="58" viewBox="0 0 96 96" role="img" aria-label="Keppa">
+                <path d="M32 22V74" stroke="#F4F2EC" strokeWidth="10" strokeLinecap="round" />
+                <path d="M66 22L36 50" stroke="#F4F2EC" strokeWidth="10" strokeLinecap="round" />
+                <path
+                  className="draw-check"
+                  d="M40 52L52 66L72 40"
+                  stroke="#C8F25A"
+                  strokeWidth="10"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  fill="none"
+                />
+              </svg>
+              <div className="foil" />
+            </div>
+            <p className="rise relative mt-3 text-center text-2xl font-bold tracking-tight [animation-delay:0.4s]">
+              keppa
+            </p>
+
+            <div className="relative mt-auto">
+              <h1 className="text-[28px] font-extrabold leading-[1.05] tracking-tight [font-stretch:118%]">
+                <span className="rise block [animation-delay:0.7s]">Work delivered.</span>
+                <span className="rise block text-lime [animation-delay:0.9s]">Payment kept.</span>
+              </h1>
+              <p className="rise mt-2 text-sm text-[#B9CBBF] [animation-delay:1.1s]">
+                Every paid job is stamped on your passport.
+              </p>
+
+              <div className="rise mt-6 [animation-delay:1.3s]">
+                {inPi ? (
+                  <button
+                    onClick={handleSignIn}
+                    disabled={signIn.isPending || open}
+                    className="h-12 w-full rounded-btn bg-lime text-base font-semibold text-ink transition-transform active:scale-[0.98] disabled:opacity-70"
+                  >
+                    {signIn.isPending ? "Signing in…" : "Sign in with Pi"}
+                  </button>
+                ) : (
+                  // Normal browser: say what to do instead of showing a button that can't work
+                  <p className="rounded-card border border-lime/40 p-4 text-center text-sm">
+                    Open Keppa in Pi Browser to sign in and get paid.
+                  </p>
+                )}
+
+                {signIn.error && (
+                  // Softer red here, because brick red disappears on dark green
+                  <p className="mt-3 text-center text-sm text-[#F08A7E]" role="alert">
+                    {signIn.error.message}
+                  </p>
+                )}
+
+                <p className="mt-3 text-center text-xs text-[#8FA89B]">Works on Pi Network</p>
+              </div>
+            </div>
           </section>
         </div>
       </div>
