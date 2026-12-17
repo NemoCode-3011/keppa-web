@@ -9,12 +9,12 @@ import { formatPi } from "../lib/format";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { Logo } from "../components/ui/Logo";
 import { KeppaQR } from "../components/ui/KeppaQR";
+import { HowItWorks } from "../components/welcome/HowItWorks";
 import type { User } from "../types/models";
 
 const useMocks = import.meta.env.VITE_USE_MOCKS === "true";
 
 const showDate = (iso: string) => new Date(iso).toLocaleDateString("en", { day: "numeric", month: "short" });
-const two = (n: number) => String(n).padStart(2, "0");
 
 function Brand() {
   return (
@@ -52,7 +52,7 @@ function Receipt({ link, paid }: { link: JobLinkData; paid: boolean }) {
           <span className="stamp-land absolute right-4 top-3 rounded-stamp border-[2.5px] border-ink bg-lime px-2.5 py-1 text-sm font-black tracking-[0.12em]">
             PAID
           </span>
-          <p className="mt-1 text-[13px] text-[#4F5F57]">All {link.stages.length} stages are held</p>
+          <p className="mt-1 text-[13px] text-[#4F5F57]">All {link.stages.length} parts are paid for</p>
         </>
       )}
 
@@ -61,11 +61,11 @@ function Receipt({ link, paid }: { link: JobLinkData; paid: boolean }) {
         {link.stages.map((s, i) => (
           <div key={i} className="flex items-baseline justify-between text-sm">
             <span>
-              <span className="mr-2 font-mono text-[11px] text-[#4F5F57]">{two(i + 1)}</span>
+              <span className="mr-2 text-xs font-bold text-[#4F5F57] tabular-nums">{i + 1}</span>
               {s.title}
               {!paid && <span className="block pl-7 text-xs text-[#4F5F57]">Due {showDate(s.dueAt)}</span>}
             </span>
-            <span className="font-mono">{formatPi(s.amount)} Pi</span>
+            <span className="tabular-nums">{formatPi(s.amount)} Pi</span>
           </div>
         ))}
       </div>
@@ -74,12 +74,12 @@ function Receipt({ link, paid }: { link: JobLinkData; paid: boolean }) {
       {Number(link.fee) > 0 && (
         <div className="mb-1 flex justify-between text-sm text-[#4F5F57]">
           <span>Keppa fee</span>
-          <span className="font-mono">{formatPi(link.fee)} Pi</span>
+          <span className="tabular-nums">{formatPi(link.fee)} Pi</span>
         </div>
       )}
       <div className="flex justify-between text-base font-extrabold">
-        <span>{paid ? "Held by Keppa" : "You pay"}</span>
-        <span className="font-mono">{formatPi(link.total)} Pi</span>
+        <span>{paid ? "Safe with Keppa" : "You pay"}</span>
+        <span className="tabular-nums">{formatPi(link.total)} Pi</span>
       </div>
     </div>
   );
@@ -96,6 +96,7 @@ export default function JobLink() {
 
   const [step, setStep] = useState<PayStep>("idle");
   const [unsure, setUnsure] = useState(false); // the money may have moved, but we couldn't confirm it
+  const [showHow, setShowHow] = useState(false);
 
   if (isPending) {
     return <p className="min-h-dvh bg-[#E9E6DC] pt-24 text-center text-[#4F5F57]">Opening the job…</p>;
@@ -149,7 +150,7 @@ export default function JobLink() {
           <div className="mx-auto mt-6 w-fit rounded-[18px] bg-paper p-4">
             <KeppaQR value={window.location.href} size={168} />
           </div>
-          <p className="mt-4 text-[13px] text-paper/60">Your money is held by Keppa until you approve each stage.</p>
+          <p className="mt-4 text-[13px] text-paper/60">Your money stays safe with Keppa. It only goes to the freelancer when you're happy with the work.</p>
         </div>
       </div>
     );
@@ -165,8 +166,8 @@ export default function JobLink() {
         <div className="px-5 pb-3">
           {paid ? (
             <>
-              <p className="text-xl font-extrabold">Paid. It's held safely.</p>
-              <p className="mt-1 text-[13px] text-[#4F5F57]">{name} can start the first stage now.</p>
+              <p className="text-xl font-extrabold">Paid. Your money is safe with Keppa.</p>
+              <p className="mt-1 text-[13px] text-[#4F5F57]">{name} can start the work now.</p>
             </>
           ) : (
             <SentBy link={link} />
@@ -179,9 +180,15 @@ export default function JobLink() {
 
         <p className="mx-5 mt-4 text-sm leading-relaxed text-[#3F5148]">
           {paid
-            ? `We'll let you know when ${name} delivers. You'll check the work, then approve it to pay that stage.`
-            : `Your money is held by Keppa. Each stage is only paid to ${name} when you approve it, or 3 days after delivery if you don't reply.`}
+            ? `We'll tell you when ${name} sends each part. Take a look, and if you're happy, pay for that part.`
+            : `Your money stays safe with Keppa. ${name} only gets paid for each part when you're happy with it. If you don't reply within 3 days of getting a part, ${name} is paid automatically.`}
         </p>
+
+        {!paid && (
+          <button type="button" onClick={() => setShowHow(true)} className="mx-5 mt-1 h-10 text-sm font-semibold underline">
+            Is my money safe?
+          </button>
+        )}
 
         {unsure && (
           <p className="mx-5 mt-4 rounded-card bg-slate-bg p-3 text-sm text-slate" role="alert">
@@ -245,6 +252,8 @@ export default function JobLink() {
           )}
         </div>
       </footer>
+
+      <HowItWorks open={showHow} onClose={() => setShowHow(false)} who="client" cta={{ label: "Got it", onClick: () => setShowHow(false) }} />
     </div>
   );
 }
