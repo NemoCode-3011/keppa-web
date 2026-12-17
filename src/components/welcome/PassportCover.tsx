@@ -9,7 +9,7 @@ import { HowItWorks } from "./HowItWorks";
 function Detail({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="text-[10px] tracking-widerxt-[#6F7C75]">{label}</dt>
+      <dt className="text-[10px] tracking-wider text-[#6F7C75]">{label}</dt>
       <dd className="text-[15px] font-bold">{value}</dd>
     </div>
   );

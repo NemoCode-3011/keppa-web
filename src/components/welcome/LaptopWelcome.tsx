@@ -61,7 +61,7 @@ export function LaptopWelcome() {
   return (
     <div className="h-dvh overflow-hidden bg-[radial-gradient(ellipse_50%_60%_at_50%_50%,#17543F_0%,transparent_70%),linear-gradient(180deg,#0E3B2E,#0A2C22)] text-paper">
       {/* A normal centred container, sized to the window so the page never scrolls */}
-      <div className="mx-auto flex h-full max-w-300-col px-10">
+      <div className="mx-auto flex h-full max-w-300 flex-col px-10">
         <header className="flex shrink-0 items-center justify-between py-[min(32px,4vh)]">
           <div className="flex items-center gap-2.5">
             <span className="rounded-[9px] ring-1 ring-paper/25">
