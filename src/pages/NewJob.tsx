@@ -14,7 +14,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 const priceFormat = /^\d+(\.\d{1,2})?$/;
 
 const stageSchema = z.object({
-  title: z.string().trim().min(1, "Give this stage a name."),
+  title: z.string().trim().min(1, "Give this part a name."),
   price: z
     .string()
     .trim()
@@ -37,7 +37,7 @@ const schema = z.object({
       stages.forEach((stage, i) => {
         const before = stages[i - 1];
         if (before && stage.dueDate && before.dueDate && stage.dueDate <= before.dueDate) {
-          ctx.addIssue({ code: "custom", path: [i, "dueDate"], message: `Pick a date after stage ${i}.` });
+          ctx.addIssue({ code: "custom", path: [i, "dueDate"], message: `Pick a date after the part before it.` });
         }
       });
     }),
@@ -60,13 +60,12 @@ function totalCents(stages: { price: string }[]): number {
 const showPi = (cents: number) => (cents / 100).toLocaleString("en", { maximumFractionDigits: 2 });
 const showDate = (d: string) =>
   d ? new Date(`${d}T00:00`).toLocaleDateString("en", { day: "numeric", month: "short" }) : "";
-const two = (n: number) => String(n).padStart(2, "0");
 
 // Fields sit on the paper, so they're quiet until you tap them
 const inputClass =
   "h-11 w-full rounded-btn border border-line bg-white px-3 text-base outline-none focus:border-2 focus:border-ink focus:px-[11px] focus:ring-[3px] focus:ring-lime/60";
 const errorClass = "!border-2 !border-fail";
-const label = "font-mono text-[10px] tracking-[0.08em] text-[#6B7A72]";
+const label = "text-xs font-semibold text-[#4F5F57]";
 
 function FieldError({ message }: { message?: string }) {
   if (!message) return null;
@@ -159,9 +158,9 @@ function JobForm({ onCreated }: { onCreated: (job: CreatedJob) => void }) {
   // The one line above the button: problems first, then the minimum, then the promise
   const stageErrors = Array.isArray(errors.stages) ? errors.stages : [];
   const hasErrors = Boolean(errors.title) || stageErrors.some(Boolean);
-  let note = `${who} pays ${showPi(jobCents + feeCents)} Pi before you start. Each stage is paid when ${whoLower} approves, or ${RELEASE_AFTER_DAYS} days after you deliver.`;
+  let note = `${who} pays ${showPi(jobCents + feeCents)} Pi before you start. You get paid for each part when ${whoLower} is happy with it, or automatically ${RELEASE_AFTER_DAYS} days after you send it.`;
   if (hasErrors) note = "Fix the parts marked in red to continue.";
-  else if (tooSmall && belowMinimum) note = `Jobs start at ${MIN_JOB_PI} Pi in total. Add to your stages.`;
+  else if (tooSmall && belowMinimum) note = `Jobs start at ${MIN_JOB_PI} Pi in total. Raise your prices or add a part.`;
 
   return (
     <form onSubmit={handleSubmit(onSubmit, onInvalid)} noValidate className="min-h-dvh bg-[#E9E6DC] pb-48 text-ink">
@@ -175,7 +174,7 @@ function JobForm({ onCreated }: { onCreated: (job: CreatedJob) => void }) {
       {/* The receipt */}
       <div className="receipt mx-auto max-w-md px-3">
         <div className="receipt-paper bg-paper px-4 pb-8 pt-5">
-          <p className={label}>KEPPA · NEW JOB</p>
+          <p className={label}>New job</p>
 
           <label className="mt-2 block">
             <span className="sr-only">What's the job?</span>
@@ -216,13 +215,13 @@ function JobForm({ onCreated }: { onCreated: (job: CreatedJob) => void }) {
                     className="flex w-full items-baseline justify-between py-1.5 text-left"
                   >
                     <span>
-                      <span className="mr-2 font-mono text-[11px] text-[#6B7A72]">{two(i + 1)}</span>
-                      <span className="font-semibold">{s.title || "Untitled stage"}</span>
+                      <span className="mr-2 text-xs font-bold text-[#4F5F57] tabular-nums">{i + 1}</span>
+                      <span className="font-semibold">{s.title || "Untitled part"}</span>
                       <span className={`block pl-7 text-xs ${e ? "text-fail" : "text-[#6B7A72]"}`}>
                         {e ? "Needs fixing. Tap to edit." : `Due ${showDate(s.dueDate)}`}
                       </span>
                     </span>
-                    <span className="font-mono text-sm">{s.price || "0"} Pi</span>
+                    <span className="tabular-nums text-sm">{s.price || "0"} Pi</span>
                   </button>
                 );
               }
@@ -230,7 +229,7 @@ function JobForm({ onCreated }: { onCreated: (job: CreatedJob) => void }) {
               return (
                 <div key={field.id} className="-mx-1 rounded-card border border-line bg-white/60 p-3">
                   <div className="flex items-center justify-between">
-                    <span className={label}>STAGE {two(i + 1)}</span>
+                    <span className={label}>{i + 1} of {fields.length}</span>
                     {fields.length > 1 && (
                       <button type="button" onClick={() => removeStage(i)} className="h-8 text-sm text-[#5A6B62] underline">
                         Remove
@@ -242,7 +241,7 @@ function JobForm({ onCreated }: { onCreated: (job: CreatedJob) => void }) {
                     <span className="sr-only">What you'll deliver</span>
                     <input
                       {...register(`stages.${i}.title`)}
-                      placeholder="What you'll deliver"
+                      placeholder="What is this part? e.g. Logo"
                       className={`${inputClass} ${e?.title ? errorClass : ""}`}
                     />
                     <FieldError message={e?.title?.message} />
@@ -250,17 +249,17 @@ function JobForm({ onCreated }: { onCreated: (job: CreatedJob) => void }) {
 
                   <div className="mt-2 flex gap-2">
                     <label className="block flex-1">
-                      <span className={label}>PRICE (PI)</span>
+                      <span className={label}>Price (Pi)</span>
                       <input
                         {...register(`stages.${i}.price`)}
                         inputMode="decimal"
                         placeholder="0"
-                        className={`${inputClass} mt-1 font-mono ${e?.price ? errorClass : ""}`}
+                        className={`${inputClass} mt-1 tabular-nums ${e?.price ? errorClass : ""}`}
                       />
                       <FieldError message={e?.price?.message} />
                     </label>
                     <label className="block flex-1">
-                      <span className={label}>DUE BY</span>
+                      <span className={label}>Due by</span>
                       <input
                         {...register(`stages.${i}.dueDate`)}
                         type="date"
@@ -283,7 +282,7 @@ function JobForm({ onCreated }: { onCreated: (job: CreatedJob) => void }) {
 
           {fields.length < MAX_STAGES && (
             <button type="button" onClick={addStage} className="mt-2 h-10 text-sm font-bold">
-              + Add a stage
+              + Add another part
             </button>
           )}
 
@@ -292,18 +291,18 @@ function JobForm({ onCreated }: { onCreated: (job: CreatedJob) => void }) {
           {/* The bill. The fee is always shown before anyone pays. */}
           <div className="space-y-1.5 text-sm">
             <div className="flex justify-between text-[#5A6B62]">
-              <span>Stages</span>
-              <span className="font-mono">{showPi(jobCents)} Pi</span>
+              <span>Work</span>
+              <span className="tabular-nums">{showPi(jobCents)} Pi</span>
             </div>
             <div className="flex justify-between text-[#5A6B62]">
               <span>
                 Keppa fee <span className="text-xs">{LAUNCH_FREE ? "(free while we launch)" : `(${FEE_PERCENT}%)`}</span>
               </span>
-              <span className="font-mono">{showPi(feeCents)} Pi</span>
+              <span className="tabular-nums">{showPi(feeCents)} Pi</span>
             </div>
             <div className="flex justify-between pt-1 text-base font-extrabold">
               <span>{who} pays</span>
-              <span className="font-mono">{showPi(jobCents + feeCents)} Pi</span>
+              <span className="tabular-nums">{showPi(jobCents + feeCents)} Pi</span>
             </div>
           </div>
         </div>
@@ -344,7 +343,7 @@ function ReadyToSend({ job }: { job: CreatedJob }) {
   const link = `${window.location.origin}/j/${job.shareSlug}`;
   const cents = totalCents(values.stages);
   const feeCents = LAUNCH_FREE ? 0 : Math.round((cents * FEE_PERCENT) / 100);
-  const message = `${values.title}: you can pay for this job on Keppa. The money is held safely until each stage is delivered. ${link}`;
+  const message = `${values.title}: you can pay for this job on Keppa. Your money stays safe with Keppa, and I only get paid for each part when you're happy with it. ${link}`;
 
   async function handleShare() {
     try {
@@ -375,7 +374,7 @@ function ReadyToSend({ job }: { job: CreatedJob }) {
 
       <div className="receipt mx-auto max-w-md px-3">
         <div className="receipt-paper relative bg-paper px-4 pb-8 pt-5">
-          <p className={label}>KEPPA · JOB</p>
+          <p className={label}>Job</p>
           <p className="mt-2 pr-24 text-[24px] font-extrabold leading-tight tracking-tight font-stretch-110%">{values.title}</p>
           {values.clientName && <p className="mt-1 text-sm text-[#5A6B62]">Client: <b className="text-ink">{values.clientName}</b></p>}
 
@@ -394,11 +393,11 @@ function ReadyToSend({ job }: { job: CreatedJob }) {
             {values.stages.map((s, i) => (
               <div key={i} className="flex items-baseline justify-between">
                 <span>
-                  <span className="mr-2 font-mono text-[11px] text-[#6B7A72]">{two(i + 1)}</span>
+                  <span className="mr-2 text-xs font-bold text-[#4F5F57] tabular-nums">{i + 1}</span>
                   <span className="font-semibold">{s.title}</span>
                   <span className="block pl-7 text-xs text-[#6B7A72]">Due {showDate(s.dueDate)}</span>
                 </span>
-                <span className="font-mono text-sm">{s.price} Pi</span>
+                <span className="tabular-nums text-sm">{s.price} Pi</span>
               </div>
             ))}
           </div>
@@ -407,15 +406,15 @@ function ReadyToSend({ job }: { job: CreatedJob }) {
 
           <div className="flex justify-between text-base font-extrabold">
             <span>{values.clientName.trim() || "Your client"} pays</span>
-            <span className="font-mono">{showPi(cents + feeCents)} Pi</span>
+            <span className="tabular-nums">{showPi(cents + feeCents)} Pi</span>
           </div>
         </div>
       </div>
 
       <p className="mx-auto mt-5 max-w-md px-5 text-sm leading-relaxed text-[#3F5148]">
-        Send this link to {who}. When they pay, Keppa holds the money and you can start the first stage.
+        Send this link to {who}. Once they pay, the money is safe with Keppa and you can start work.
       </p>
-      <p className="mx-auto mt-2 max-w-md break-all px-5 font-mono text-xs text-[#6B7A72]">{link}</p>
+      <p className="mx-auto mt-2 max-w-md break-all px-5 tabular-nums text-xs text-[#6B7A72]">{link}</p>
 
       <footer className="fixed inset-x-0 bottom-0 border-t border-line bg-[#E9E6DC]">
         <div className="mx-auto max-w-md px-4 pb-5 pt-3">
