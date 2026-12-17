@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import { useSignIn } from "../../api/auth";
 import { canUsePi } from "../../lib/pi";
 import type { User } from "../../types/models";
+import { HowItWorks } from "./HowItWorks";
 
 // The passport as a real object. On laptops it tilts toward the pointer,
 // the emblem's foil catches the light, and signing in swings the cover open.
@@ -12,6 +13,7 @@ export function PassportCover() {
   const inPi = canUsePi();
   const bookRef = useRef<HTMLDivElement>(null);
   const [user, setUser] = useState<User | null>(null);
+  const [showHow, setShowHow] = useState(false);
 
   // Move the tilt and the foil without re-rendering React on every pointer move
   useEffect(() => {
@@ -144,8 +146,8 @@ export function PassportCover() {
 
             {/* Same quiet label style as the laptop: mono on the left, Pi on the right */}
             <div className="rise relative flex items-center justify-between">
-              <p className="font-mono text-[11px] tracking-[0.2em] text-paper/60">WORK PASSPORT</p>
-              <p className="text-xs text-paper/55">Works on Pi</p>
+              <p className="text-[11px] font-semibold tracking-[0.2em] text-paper/60">WORK PASSPORT</p>
+              <p className="text-xs text-paper/55">Works on Pi Network</p>
             </div>
 
             {/* The emblem, with its holographic foil */}
@@ -202,7 +204,7 @@ export function PassportCover() {
             <div className="glass rise relative mx-auto mt-6 flex items-center gap-2.5 rounded-xl py-2 pl-2 pr-3.5 [animation-delay:1.1s]">
               <span className="flex size-8 items-center justify-center rounded-full bg-lime text-sm font-black text-ink">✓</span>
               <span>
-                <span className="block text-[11px] text-paper/65">Stage 1 delivered</span>
+                <span className="block text-[11px] text-paper/65">You sent the logo</span>
                 <span className="block text-sm font-extrabold">25 Pi paid to you</span>
               </span>
             </div>
@@ -214,11 +216,11 @@ export function PassportCover() {
                   Freelance work,
                 </span>
                 <em className="rise block text-lime [animation-delay:1s]">
-                  paid up front.
+                  paid for up front.
                 </em>
               </h1>
               <p className="rise mt-2 text-sm leading-relaxed text-paper/70 [animation-delay:1.2s]">
-                Your client pays first. Keppa holds it and pays you as you deliver.
+                Your client pays first and the money stays safe with Keppa. You get paid as you finish each part.
               </p>
 
               <div className="rise mt-6 [animation-delay:1.4s]">
@@ -247,11 +249,35 @@ export function PassportCover() {
                   </p>
                 )}
 
+                <button
+                  type="button"
+                  onClick={() => setShowHow(true)}
+                  className="mt-2 h-11 w-full text-sm text-paper/80 underline"
+                >
+                  See how it works
+                </button>
+
               </div>
             </div>
           </section>
         </div>
       </div>
+
+      <HowItWorks
+        open={showHow}
+        onClose={() => setShowHow(false)}
+        cta={
+          inPi
+            ? {
+                label: "Sign in with Pi",
+                onClick: () => {
+                  setShowHow(false);
+                  handleSignIn();
+                },
+              }
+            : undefined
+        }
+      />
     </div>
   );
 }

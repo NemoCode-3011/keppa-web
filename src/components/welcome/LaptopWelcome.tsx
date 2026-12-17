@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import { Logo } from "../ui/Logo";
 import { KeppaQR } from "../ui/KeppaQR";
+import { HowItWorks } from "./HowItWorks";
 import { canUsePi } from "../../lib/pi";
 import { useSignIn } from "../../api/auth";
 
@@ -41,6 +42,7 @@ export function LaptopWelcome() {
   const signIn = useSignIn();
   const inPi = canUsePi();
   const [showQr, setShowQr] = useState(false);
+  const [showHow, setShowHow] = useState(false);
 
   // In the Pi Browser we sign in. Anywhere else we show a QR to open Keppa on the phone.
   function handleCta() {
@@ -93,7 +95,7 @@ export function LaptopWelcome() {
               >
                 <div className="absolute inset-0 flex flex-col items-center rounded-[8px_16px_16px_8px] bg-[linear-gradient(140deg,#1F6A50_0%,#10473A_45%,#0B3327_100%)] pt-[min(40px,5vh)] shadow-[0_40px_70px_rgba(0,0,0,.5),inset_6px_0_0_rgba(0,0,0,.2),inset_0_1px_0_rgba(255,255,255,.15)]">
                   <div className="pointer-events-none absolute inset-3 rounded-[5px_10px_10px_5px] border-[1.5px] border-lime/35" />
-                  <p className="font-mono text-[11px] tracking-[0.27em] text-lime">WORK PASSPORT</p>
+                  <p className="text-[11px] font-semibold tracking-[0.2em] text-lime">WORK PASSPORT</p>
                   <div className="mt-[min(40px,5vh)] flex size-[min(84px,11vh)] items-center justify-center rounded-[25%] border-2 border-lime">
                     <span className="size-[62%] [&>svg]:size-full">
                       <Logo size={52} tone="bare" />
@@ -112,14 +114,14 @@ export function LaptopWelcome() {
               <div className="glass fade-up absolute -left-56 top-[64%] z-20 flex items-center gap-2.5 whitespace-nowrap rounded-[14px] py-2.5 pl-2.5 pr-4 [animation-delay:900ms]">
                 <span className="flex size-[34px] items-center justify-center rounded-full bg-paper font-extrabold text-ink">A</span>
                 <div>
-                  <p className="text-xs text-paper/60">Ada pays before you start</p>
-                  <p className="text-[17px] font-extrabold">120 Pi held</p>
+                  <p className="text-xs text-paper/60">Ada paid before you started</p>
+                  <p className="text-[17px] font-extrabold">120 Pi safe with Keppa</p>
                 </div>
               </div>
               <div className="glass fade-up absolute -right-52 top-[6%] z-20 flex items-center gap-2.5 whitespace-nowrap rounded-[14px] py-2.5 pl-2.5 pr-4 [animation-delay:1050ms]">
                 <span className="flex size-[34px] items-center justify-center rounded-full bg-lime font-black text-ink">✓</span>
                 <div>
-                  <p className="text-xs text-paper/60">Stage 1 delivered</p>
+                  <p className="text-xs text-paper/60">You sent the logo</p>
                   <p className="text-[17px] font-extrabold">25 Pi paid to you</p>
                 </div>
               </div>
@@ -132,7 +134,7 @@ export function LaptopWelcome() {
               <h1 className="text-[clamp(30px,min(3.4vw,6vh),46px)] font-extrabold leading-[1.02] font-stretch-115%">
                 Freelance work,
                 <br />
-                <em className="text-lime">paid up front.</em>
+                <em className="text-lime">paid for up front.</em>
               </h1>
 
               <div className="relative mt-[min(20px,2.5vh)] inline-block">
@@ -153,18 +155,33 @@ export function LaptopWelcome() {
                   {inPi ? (signIn.isPending ? "Signing in…" : "Sign in with Pi") : "Open in Pi Browser"}
                 </button>
               </div>
+              <button type="button" onClick={() => setShowHow(true)} className="ml-5 h-11 text-[15px] underline">
+                See how it works
+              </button>
             </div>
 
             <div className="fade-up w-[340px] text-right [animation-delay:800ms]">
               <p className="text-[15px] leading-normal text-paper/70">
-                No more “I’ll pay you next week.” Your client pays first. Keppa holds it and pays you as you deliver each
-                stage.
+                Your client pays first and the money stays safe with Keppa. You get paid each time you finish a part of
+                the job.
               </p>
-              <p className="mt-3.5 whitespace-nowrap font-mono text-[11px] tracking-[0.12em] text-paper/45">JOB KP-0247 · 120 PI HELD · 3 STAGES</p>
+              <p className="mt-3.5 whitespace-nowrap text-[13px] tabular-nums text-paper/50">Brand kit for Ada · 120 Pi · 3 parts</p>
             </div>
           </div>
         </main>
       </div>
+
+      <HowItWorks
+        open={showHow}
+        onClose={() => setShowHow(false)}
+        cta={{
+          label: inPi ? "Sign in with Pi" : "Open in Pi Browser",
+          onClick: () => {
+            setShowHow(false);
+            handleCta();
+          },
+        }}
+      />
     </div>
   );
 }
