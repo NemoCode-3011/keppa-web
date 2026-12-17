@@ -55,7 +55,7 @@ export function useCreateJob() {
 // ---------------------------------------------------------------
 
 export type StageStatus = "upcoming" | "in_progress" | "delivered" | "paid" | "flagged" | "refunded";
-export type JobAction = "deliver" | "approve" | "flag" | "nudge" | "cancel";
+export type JobAction = "deliver" | "approve" | "flag" | "nudge" | "cancel" | "vouch";
 
 export interface JobStage {
   number: number;
@@ -119,12 +119,20 @@ function withActions(job: JobDetail): JobDetail {
     if (job.stages.every((s) => s.status !== "paid")) actions.push("cancel");
   } else if (current?.status === "delivered") {
     actions.push("approve", "flag");
+  } else if (job.status === "done" && !mockVouched) {
+    actions.push("vouch");
   }
   return { ...job, allowedActions: actions };
 }
 
+let mockVouched = false;
+
 async function mockAction(stageNumber: number, action: JobAction, note?: string) {
   await delay(600);
+  if (action === "vouch") {
+    mockVouched = true;
+    return;
+  }
   const stage = mockJob.stages.find((s) => s.number === stageNumber);
   if (!stage) return;
   if (action === "deliver") Object.assign(stage, { status: "delivered", note, deliveredAt: days(0), releaseAt: days(3) });
@@ -161,8 +169,9 @@ export function useJobAction(jobId: string) {
   return useMutation({
     mutationFn: async ({ stage, action, note }: ActionInput) => {
       if (useMocks) return mockAction(stage, action, note);
-      const path =
-        action === "nudge" || action === "cancel" ? `/jobs/${jobId}/${action}` : `/jobs/${jobId}/stages/${stage}/${action}`;
+      // Job-wide actions go to /jobs/:id/..., the rest to one part of the job
+      const jobWide = action === "nudge" || action === "cancel" || action === "vouch";
+      const path = jobWide ? `/jobs/${jobId}/${action}` : `/jobs/${jobId}/stages/${stage}/${action}`;
       return api(path, { method: "POST", body: note ? { note } : {} });
     },
     onSuccess: () => {

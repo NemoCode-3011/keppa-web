@@ -8,8 +8,9 @@ import { DeliverSheet } from "../components/job/DeliverSheet";
 import { ApproveSheet } from "../components/job/ApproveSheet";
 import { FlagSheet } from "../components/job/FlagSheet";
 import { MoreSheet } from "../components/job/MoreSheet";
+import { VouchSheet } from "../components/job/VouchSheet";
 
-type OpenSheet = "deliver" | "approve" | "flag" | "more" | null;
+type OpenSheet = "deliver" | "approve" | "flag" | "more" | "vouch" | null;
 
 // "Logo" becomes "the logo" inside a sentence
 const inSentence = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
@@ -106,8 +107,8 @@ export default function Job() {
   const can = (a: JobAction) => job.allowedActions.includes(a);
 
   // Run an action, close the sheet, and say what happened in a short toast
-  function run(kind: "deliver" | "approve" | "flag" | "nudge" | "cancel", done: string, note?: string) {
-    if (!current && kind !== "cancel") return;
+  function run(kind: JobAction, done: string, note?: string) {
+    if (!current && kind !== "cancel" && kind !== "vouch") return;
     action.mutate(
       { stage: current?.number ?? 0, action: kind, note },
       {
@@ -200,8 +201,24 @@ export default function Job() {
             </button>
           )}
 
+          {/* Finished jobs: the client can vouch once, which helps the freelancer win the next client */}
+          {can("vouch") && (
+            <button
+              type="button"
+              onClick={() => setSheet("vouch")}
+              className="h-12 w-full rounded-btn bg-ink font-semibold text-paper active:scale-[0.98]"
+            >
+              Vouch for {other}
+            </button>
+          )}
+
           {job.status === "done" && (
-            <Link to="/home" className="flex h-12 items-center justify-center rounded-btn bg-ink font-semibold text-paper">
+            <Link
+              to="/home"
+              className={`flex h-12 items-center justify-center rounded-btn font-semibold ${
+                can("vouch") ? "mt-1 text-sm underline" : "bg-ink text-paper"
+              }`}
+            >
               Back to dashboard
             </Link>
           )}
@@ -236,6 +253,13 @@ export default function Job() {
           />
         </>
       )}
+      <VouchSheet
+        open={sheet === "vouch"}
+        onClose={() => setSheet(null)}
+        freelancer={other}
+        pending={action.isPending}
+        onSend={(text) => run("vouch", `Thanks! It's on ${other}'s passport now.`, text)}
+      />
       <MoreSheet
         open={sheet === "more"}
         onClose={() => setSheet(null)}
