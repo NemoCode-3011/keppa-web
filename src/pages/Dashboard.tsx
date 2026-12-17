@@ -8,6 +8,7 @@ import { PassportCard, EmptyPassportCard, recordLine, sharePassport } from "../c
 import { WaitingCard } from "../components/job/WaitingCard";
 import { JobRow } from "../components/job/JobRow";
 import { Logo } from "../components/ui/Logo";
+import { HowItWorks } from "../components/welcome/HowItWorks";
 import type { Dashboard as DashboardData, User } from "../types/models";
 
 const useMocks = import.meta.env.VITE_USE_MOCKS === "true";
@@ -94,7 +95,7 @@ function LaptopCover({ user, data, isEmpty }: { user: User; data?: DashboardData
         {data && !isEmpty && (
           <>
             <p className="mt-7 text-[15px] text-paper/60">
-              {data.passport.view === "client" ? "Held in your jobs" : "Held for you"}
+              Safe with Keppa
             </p>
             <p className="text-[96px] font-black leading-[0.95] tracking-[-0.02em] tabular-nums font-stretch-125%">
               {formatPi(data.held)} <span className="text-[44px] tracking-normal text-lime">Pi</span>
@@ -138,6 +139,8 @@ export default function Dashboard() {
   const queryClient = useQueryClient();
   const user = queryClient.getQueryData<User>(["me"]);
   const { data, isPending, error, refetch } = useDashboard();
+  const navigate = useNavigate();
+  const [showHow, setShowHow] = useState(false);
 
   // No sign-in yet (or the page was reloaded): back to the welcome page
   if (!hasToken() && !useMocks) return <Navigate to="/" replace />;
@@ -185,16 +188,23 @@ export default function Dashboard() {
             <section className="mt-6 lg:mt-0">
               <h2 className="text-lg font-bold lg:text-xl">Got a client already?</h2>
               <p className="mt-1.5 text-[15px] leading-relaxed text-[#3F5148] lg:text-base">
-                Agreed a job in a chat or a group? Create it here and send them the link. They pay up front, and Keppa
-                pays you stage by stage.
+                Agreed a job in a chat or a group? Create it here and send them the link. They pay first, the money
+                stays safe with Keppa, and you get paid as you finish each part.
               </p>
+              <button
+                type="button"
+                onClick={() => setShowHow(true)}
+                className="mt-4 h-11 rounded-full border-[1.5px] border-ink px-5 text-sm font-semibold active:scale-[0.98]"
+              >
+                Watch how it works (15 seconds)
+              </button>
               <h3 className="mt-6 text-[15px] font-bold">How it works</h3>
               <ol className="mt-2 space-y-2 text-[15px]">
-                {["Split the job into stages", "Your client pays it all up front", "Deliver, and get paid each stage"].map(
+                {["Split the job into parts", "Your client pays it all first", "Finish a part, get paid for it"].map(
                   (step, i) => (
                     <li key={step} className="flex gap-3">
-                      <span className="w-5 font-mono text-xs leading-6 text-[#4F5F57]">
-                        {String(i + 1).padStart(2, "0")}
+                      <span className="w-5 text-sm font-bold leading-6 text-[#4F5F57] tabular-nums">
+                        {i + 1}
                       </span>
                       {step}
                     </li>
@@ -241,6 +251,12 @@ export default function Dashboard() {
           {isEmpty ? "Create your first job" : "New job"}
         </Link>
       </div>
+
+      <HowItWorks
+        open={showHow}
+        onClose={() => setShowHow(false)}
+        cta={{ label: "Create your first job", onClick: () => navigate("/jobs/new") }}
+      />
     </div>
   );
 }

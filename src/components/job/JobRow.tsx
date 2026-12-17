@@ -1,9 +1,8 @@
 import { Link } from "react-router";
 import type { JobSummary } from "../../types/models";
 
-// One job in two lines, with dots for its stages: dark = paid, lime = waiting, grey = still ahead
+// One job in two lines, with a dot for each part: dark = paid, lime = waiting for a check, grey = still ahead
 export function JobRow({ job }: { job: JobSummary }) {
-  const current = Math.min(job.stagesPaid + 1, job.stagesTotal);
   const who = job.role === "client" ? `You hired ${job.otherPerson}` : `For ${job.otherPerson}`;
 
   return (
@@ -14,10 +13,10 @@ export function JobRow({ job }: { job: JobSummary }) {
       <div className="min-w-0">
         <p className="truncate text-[15px] font-bold">{job.title}</p>
         <p className="mt-0.5 text-[13px] text-[#4F5F57]">
-          {who} · stage {current} of {job.stagesTotal}
+          {who} · {job.stagesPaid} of {job.stagesTotal} parts paid
         </p>
       </div>
-      <span className="flex shrink-0 gap-1" aria-label={`${job.stagesPaid} of ${job.stagesTotal} stages paid`}>
+      <span className="flex shrink-0 gap-1" aria-label={`${job.stagesPaid} of ${job.stagesTotal} parts paid`}>
         {Array.from({ length: job.stagesTotal }, (_, i) => (
           <span
             key={i}

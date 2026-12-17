@@ -20,14 +20,13 @@ export async function sharePassport(username: string) {
 // The record line under the amount, worded for freelancers or clients
 export function recordLine(passport: PassportSummary) {
   const isClient = passport.view === "client";
-  return `Work passport · ${passport.count} ${isClient ? "people paid" : "jobs"} · ${passport.onTimeRate}% on time${
+  return `${passport.count} ${isClient ? "people paid" : "paid jobs"} · ${passport.onTimeRate}% on time${
     passport.verified ? " · Verified" : ""
   }`;
 }
 
-// The top of the dashboard on phones: what's held, your record, and a quick way to share your passport.
+// The top of the dashboard on phones: the money that's safe with Keppa, your record, and a quick way to share your passport.
 export function PassportCard({ passport, held, username }: Props) {
-  const isClient = passport.view === "client";
 
   return (
     <section className="relative overflow-hidden rounded-[14px] bg-ink p-5 text-paper">
@@ -35,7 +34,7 @@ export function PassportCard({ passport, held, username }: Props) {
       <div className="pointer-events-none absolute inset-2 rounded-[9px] border border-lime/25" />
 
       <div className="relative flex items-center justify-between">
-        <span className="text-sm text-paper/75">{isClient ? "Held in your jobs" : "Held for you"}</span>
+        <span className="text-sm text-paper/75">Safe with Keppa</span>
         <button
           type="button"
           onClick={() => sharePassport(username)}
