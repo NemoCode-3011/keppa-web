@@ -15,7 +15,7 @@ function finishStuckPayment(payment: PiPaymentDTO) {
   });
 }
 
-async function signInWithPi(): Promise<User> {
+export async function signInWithPi(): Promise<User> {
   const auth = await signIn(finishStuckPayment);
   setToken(auth.accessToken);
 if (useMocks) return { id: "mock-user", username: auth.user.username, isNew: import.meta.env.VITE_MOCK_USER !== "returning" };
