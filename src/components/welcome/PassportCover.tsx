@@ -135,19 +135,21 @@ export function PassportCover() {
           </div>
 
           {/* Front of the cover */}
-          <section className="cover-front absolute inset-0 flex flex-col overflow-hidden bg-ink px-6 pb-8 pt-10 text-paper md:rounded-[6px_16px_16px_6px] md:shadow-[inset_4px_0_0_#0a2c22]">
+          <section className="cover-front absolute inset-0 flex flex-col overflow-hidden bg-[radial-gradient(ellipse_90%_55%_at_50%_38%,#1B5E46_0%,transparent_70%),linear-gradient(180deg,#0E3B2E,#0A2C22)] px-6 pb-8 pt-10 text-paper md:rounded-[6px_16px_16px_6px] md:shadow-[inset_4px_0_0_#0a2c22]">
             {/* The embossed frame just inside the edge, like a real passport cover */}
             <div
-              className="pointer-events-none absolute inset-3 rounded-[4px_12px_12px_4px] border border-lime/25"
+              className="pointer-events-none absolute inset-3 rounded-[4px_12px_12px_4px] border border-paper/15"
               aria-hidden="true"
             />
 
-            <p className="rise relative text-center text-xs font-extrabold tracking-[0.16em] text-lime font-stretch-62%">
-              WORK PASSPORT
-            </p>
+            {/* Same quiet label style as the laptop: mono on the left, Pi on the right */}
+            <div className="rise relative flex items-center justify-between">
+              <p className="font-mono text-[11px] tracking-[0.2em] text-paper/60">WORK PASSPORT</p>
+              <p className="text-xs text-paper/55">Works on Pi</p>
+            </div>
 
             {/* The emblem, with its holographic foil */}
-            <div className="relative mx-auto mt-14 flex h-24 w-24 items-center justify-center overflow-hidden rounded-3xl border-[1.5px] border-lime">
+            <div className="relative mx-auto mt-12 flex h-[92px] w-[92px] items-center justify-center overflow-hidden rounded-3xl border-[1.5px] border-lime shadow-[0_0_44px_rgba(200,242,90,.18)]">
               <svg
                 width="58"
                 height="58"
@@ -181,10 +183,10 @@ export function PassportCover() {
             </div>
             {/* The wordmark rises letter by letter, the same signature move as the laptop welcome */}
             <p
-              className="relative mt-3 flex justify-center overflow-hidden py-[0.08em] text-2xl font-bold tracking-tight"
-              aria-label="keppa"
+              className="relative mt-3 flex justify-center overflow-hidden py-[0.08em] text-[38px] font-black leading-none tracking-[-0.01em] font-stretch-125%"
+              aria-label="Keppa"
             >
-              {"keppa".split("").map((letter, i) => (
+              {"KEPPA".split("").map((letter, i) => (
                 <span
                   key={i}
                   className="letter-up"
@@ -196,9 +198,18 @@ export function PassportCover() {
               ))}
             </p>
 
+            {/* One glass chip in the middle: the product working, like on the laptop */}
+            <div className="glass rise relative mx-auto mt-6 flex items-center gap-2.5 rounded-xl py-2 pl-2 pr-3.5 [animation-delay:1.1s]">
+              <span className="flex size-8 items-center justify-center rounded-full bg-lime text-sm font-black text-ink">✓</span>
+              <span>
+                <span className="block text-[11px] text-paper/65">Stage 1 delivered</span>
+                <span className="block text-sm font-extrabold">25 Pi paid to you</span>
+              </span>
+            </div>
+
             <div className="relative mt-auto">
               {/* Say plainly what Keppa does, same promise as the laptop welcome */}
-              <h1 className="text-[30px] font-extrabold leading-[1.05] tracking-tight font-stretch-118%">
+              <h1 className="text-[30px] font-extrabold leading-[1.03] tracking-tight font-stretch-115%">
                 <span className="rise block [animation-delay:0.8s]">
                   Freelance work,
                 </span>
@@ -206,7 +217,7 @@ export function PassportCover() {
                   paid up front.
                 </em>
               </h1>
-              <p className="rise mt-2 text-sm text-[#B9CBBF] [animation-delay:1.2s]">
+              <p className="rise mt-2 text-sm leading-relaxed text-paper/70 [animation-delay:1.2s]">
                 Your client pays first. Keppa holds it and pays you as you deliver.
               </p>
 
@@ -215,13 +226,13 @@ export function PassportCover() {
                   <button
                     onClick={handleSignIn}
                     disabled={signIn.isPending || open}
-                    className="h-12 w-full rounded-btn bg-lime text-base font-semibold text-ink transition-transform active:scale-[0.98] disabled:opacity-70"
+                    className="h-12 w-full rounded-full bg-paper text-base font-bold text-ink transition-transform active:scale-[0.98] disabled:opacity-70"
                   >
                     {signIn.isPending ? "Signing in…" : "Sign in with Pi"}
                   </button>
                 ) : (
                   // Normal browser: say what to do instead of showing a button that can't work
-                  <p className="rounded-card border border-lime/40 p-4 text-center text-sm">
+                  <p className="rounded-card border border-paper/25 p-4 text-center text-sm">
                     Open Keppa in Pi Browser to sign in and get paid.
                   </p>
                 )}
@@ -236,9 +247,6 @@ export function PassportCover() {
                   </p>
                 )}
 
-                <p className="mt-3 text-center text-xs text-[#8FA89B]">
-                  Works on Pi Network
-                </p>
               </div>
             </div>
           </section>

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
-import { QRCodeSVG } from "qrcode.react";
 import { Logo } from "../ui/Logo";
+import { KeppaQR } from "../ui/KeppaQR";
 import { canUsePi } from "../../lib/pi";
 import { useSignIn } from "../../api/auth";
 
@@ -138,7 +138,7 @@ export function LaptopWelcome() {
               <div className="relative mt-[min(20px,2.5vh)] inline-block">
                 {showQr && (
                   <div className="absolute bottom-full left-0 mb-3 flex w-[300px] items-center gap-4 rounded-2xl bg-paper p-4 text-ink shadow-[0_20px_40px_rgba(0,0,0,.35)]">
-                    <QRCodeSVG value={APP_URL} size={104} bgColor="#F4F2EC" fgColor="#0E3B2E" />
+                    <KeppaQR value={APP_URL} size={110} />
                     <p className="text-sm font-semibold leading-snug">
                       Scan with your phone to open Keppa in the Pi Browser.
                     </p>

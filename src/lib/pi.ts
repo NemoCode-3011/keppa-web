@@ -27,7 +27,9 @@ export function initPi(): Promise<boolean> {
 }
 
 // True when sign-in and payments can work (Pi Browser, or mock mode)
+// Set VITE_PRETEND_NO_PI=true to see what normal-browser visitors see (the QR codes).
 export function canUsePi(): boolean {
+  if (import.meta.env.VITE_PRETEND_NO_PI === "true") return false;
   return useMocks || Boolean(window.Pi);
 }
 
