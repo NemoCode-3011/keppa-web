@@ -379,7 +379,7 @@ function ReadyToSend({ job }: { job: CreatedJob }) {
           {values.clientName && <p className="mt-1 text-sm text-[#5A6B62]">Client: <b className="text-ink">{values.clientName}</b></p>}
 
           <span
-            className="stamp-land absolute right-4 top-12 rounded-stamp border-[2.5px] border-ink bg-lime px-2.5 py-1 text-center text-sm font-black leading-tight tracking-[0.1em] font-stretch-110%"
+            className="stamp-land absolute right-4 top-12 rounded-stamp border-[2.5px] border-ink bg-lime px-2.5 py-1 text-center text-sm font-black leading-tight tracking-widest font-stretch-110%"
             aria-label="Ready to send"
           >
             READY

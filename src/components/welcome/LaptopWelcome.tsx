@@ -61,7 +61,7 @@ export function LaptopWelcome() {
   return (
     <div className="h-dvh overflow-hidden bg-[radial-gradient(ellipse_50%_60%_at_50%_50%,#17543F_0%,transparent_70%),linear-gradient(180deg,#0E3B2E,#0A2C22)] text-paper">
       {/* A normal centred container, sized to the window so the page never scrolls */}
-      <div className="mx-auto flex h-full max-w-[1200px] flex-col px-10">
+      <div className="mx-auto flex h-full max-w-300-col px-10">
         <header className="flex shrink-0 items-center justify-between py-[min(32px,4vh)]">
           <div className="flex items-center gap-2.5">
             <span className="rounded-[9px] ring-1 ring-paper/25">
@@ -87,7 +87,7 @@ export function LaptopWelcome() {
               ))}
             </p>
 
-            <div className="fade-up absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-[42%] [animation-delay:600ms] [perspective:1200px]">
+            <div className="fade-up absolute left-1/2 top-1/2 z-10 -translate-x-1/2 translate-y-[-42%] [animation-delay:600ms] perspective-distant">
               <div
                 ref={tiltRef}
                 className="relative h-[min(340px,44vh)] w-[min(240px,31vh)] rotate-[-8deg] transition-transform duration-300 ease-out"
@@ -105,21 +105,21 @@ export function LaptopWelcome() {
                   <p className="mt-1 text-xs opacity-60">Tunde Bakare</p>
                   <div
                     ref={shineRef}
-                    className="absolute inset-0 rounded-[inherit] bg-[linear-gradient(115deg,transparent_35%,rgba(255,255,255,.12)_50%,transparent_65%)] bg-[length:250%_100%] bg-[position:50%_0] transition-[background-position] duration-300 ease-out"
+                    className="absolute inset-0 rounded-[inherit] bg-[linear-gradient(115deg,transparent_35%,rgba(255,255,255,.12)_50%,transparent_65%)] bg-size-[250%_100%] bg-position-[50%_0] transition-[background-position] duration-300 ease-out"
                   />
                 </div>
               </div>
 
               {/* Two glass chips, placed over the giant letters so the glass has something to blur */}
               <div className="glass fade-up absolute -left-56 top-[64%] z-20 flex items-center gap-2.5 whitespace-nowrap rounded-[14px] py-2.5 pl-2.5 pr-4 [animation-delay:900ms]">
-                <span className="flex size-[34px] items-center justify-center rounded-full bg-paper font-extrabold text-ink">A</span>
+                <span className="flex size-8.5 items-center justify-center rounded-full bg-paper font-extrabold text-ink">A</span>
                 <div>
                   <p className="text-xs text-paper/60">Ada paid before you started</p>
                   <p className="text-[17px] font-extrabold">120 Pi safe with Keppa</p>
                 </div>
               </div>
               <div className="glass fade-up absolute -right-52 top-[6%] z-20 flex items-center gap-2.5 whitespace-nowrap rounded-[14px] py-2.5 pl-2.5 pr-4 [animation-delay:1050ms]">
-                <span className="flex size-[34px] items-center justify-center rounded-full bg-lime font-black text-ink">✓</span>
+                <span className="flex size-8.5 items-center justify-center rounded-full bg-lime font-black text-ink">✓</span>
                 <div>
                   <p className="text-xs text-paper/60">You sent the logo</p>
                   <p className="text-[17px] font-extrabold">25 Pi paid to you</p>
@@ -139,7 +139,7 @@ export function LaptopWelcome() {
 
               <div className="relative mt-[min(20px,2.5vh)] inline-block">
                 {showQr && (
-                  <div className="absolute bottom-full left-0 mb-3 flex w-[300px] items-center gap-4 rounded-2xl bg-paper p-4 text-ink shadow-[0_20px_40px_rgba(0,0,0,.35)]">
+                  <div className="absolute bottom-full left-0 mb-3 flex w-75 items-center gap-4 rounded-2xl bg-paper p-4 text-ink shadow-[0_20px_40px_rgba(0,0,0,.35)]">
                     <KeppaQR value={APP_URL} size={110} />
                     <p className="text-sm font-semibold leading-snug">
                       Scan with your phone to open Keppa in the Pi Browser.
@@ -160,7 +160,7 @@ export function LaptopWelcome() {
               </button>
             </div>
 
-            <div className="fade-up w-[340px] text-right [animation-delay:800ms]">
+            <div className="fade-up w-85 text-right [animation-delay:800ms]">
               <p className="text-[15px] leading-normal text-paper/70">
                 Your client pays first and the money stays safe with Keppa. You get paid each time you finish a part of
                 the job.

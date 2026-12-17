@@ -133,7 +133,7 @@ export default function JobLink() {
   if (isLaptop && !inPi && !paid) {
     return (
       <div className="flex min-h-dvh items-center justify-center gap-20 bg-[#E9E6DC] px-10 text-ink">
-        <div className="w-[440px]">
+        <div className="w-110">
           <Brand />
           <div className="mt-10">
             <SentBy link={link} />
@@ -142,7 +142,7 @@ export default function JobLink() {
             <Receipt link={link} paid={false} />
           </div>
         </div>
-        <div className="w-[380px] rounded-[18px] bg-ink p-9 text-center text-paper">
+        <div className="w-95 rounded-[18px] bg-ink p-9 text-center text-paper">
           <p className="text-2xl font-extrabold">Pay on your phone</p>
           <p className="mt-2.5 text-[15px] leading-relaxed text-paper/75">
             Pi payments only work in the Pi Browser. Scan this to open the job there.

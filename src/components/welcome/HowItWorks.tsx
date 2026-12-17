@@ -19,7 +19,7 @@ const Chip = ({ children, className = "" }: { children: ReactNode; className?: s
   </div>
 );
 const Stamp = ({ className = "" }: { className?: string }) => (
-  <span className={`rounded-stamp border-[3px] border-ink bg-lime px-3 py-1 text-[22px] font-black tracking-[0.1em] text-ink ${className}`}>
+  <span className={`rounded-stamp border-[3px] border-ink bg-lime px-3 py-1 text-[22px] font-black tracking-widest text-ink ${className}`}>
     PAID
   </span>
 );
@@ -35,19 +35,19 @@ const Lime = ({ children }: { children: ReactNode }) => <em className="text-lime
 const freelancerFrames: Frame[] = [
   {
     visual: (
-      <div className="story-in max-w-[230px]">
+      <div className="story-in max-w-57.5">
         <p className="mb-1 ml-1.5 text-[11px] text-paper/60">Client · 2:14 PM</p>
         <Chip className="rounded-bl-[4px] font-semibold">Looks great! I'll pay you next week.</Chip>
       </div>
     ),
-    title: <>You agreed the job.<br /><Lime>Now the worry starts.</Lime></>,
+    title: <>You agreed to the job.<br /><Lime>Now the worry starts.</Lime></>,
     text: "Every freelancer knows this message.",
   },
   {
     visual: (
       <div className="flex flex-col items-center gap-4">
         <Chip className="story-drop">Ada paid 120 Pi</Chip>
-        <span className="flex h-[150px] w-[110px] items-center justify-center rounded-[6px_12px_12px_6px] bg-[linear-gradient(140deg,#1F6A50,#0B3327)] shadow-[0_24px_40px_rgba(0,0,0,.4),inset_0_0_0_1px_rgba(200,242,90,.3)] text-xl font-extrabold">
+        <span className="flex h-37.5 w-27.5 items-center justify-center rounded-[6px_12px_12px_6px] bg-[linear-gradient(140deg,#1F6A50,#0B3327)] shadow-[0_24px_40px_rgba(0,0,0,.4),inset_0_0_0_1px_rgba(200,242,90,.3)] text-xl font-extrabold">
           keppa
         </span>
       </div>
@@ -57,7 +57,7 @@ const freelancerFrames: Frame[] = [
   },
   {
     visual: (
-      <div className="relative w-[210px] rounded-[10px] bg-paper px-4 py-4 text-ink">
+      <div className="relative w-52.5 rounded-[10px] bg-paper px-4 py-4 text-ink">
         <p className="text-xs text-[#4F5F57]">1 of 3</p>
         <p className="text-lg font-extrabold">Logo</p>
         <p className="mt-1.5 font-bold">25 Pi</p>
@@ -84,7 +84,7 @@ const freelancerFrames: Frame[] = [
           <span
             key={i}
             style={{ rotate: `${r}deg`, animationDelay: `${0.2 + i * 0.12}s` }}
-            className={`flex size-[52px] items-center justify-center rounded-full border-[2.5px] text-[10px] font-black tracking-[0.08em] ${
+            className={`flex size-13 items-center justify-center rounded-full border-[2.5px] text-[10px] font-black tracking-[0.08em] ${
               i === 8 ? "border-ink bg-lime text-ink" : "border-paper"
             }`}
           >
@@ -106,7 +106,7 @@ const clientFrames: Frame[] = [
   },
   {
     visual: (
-      <div className="relative w-[210px] rounded-[10px] bg-paper px-4 py-4 text-ink">
+      <div className="relative w-52.5 rounded-[10px] bg-paper px-4 py-4 text-ink">
         <p className="text-xs text-[#4F5F57]">Tunde sent it</p>
         <p className="text-lg font-extrabold">Logo</p>
         <p className="mt-1.5 font-bold">25 Pi</p>
@@ -172,12 +172,12 @@ export function HowItWorks({ open, onClose, who = "freelancer", cta }: Props) {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/70" role="dialog" aria-modal="true" aria-label="How Keppa works">
       <div
         onClick={onTap}
-        className="relative flex h-dvh w-full max-w-md cursor-pointer select-none flex-col bg-[radial-gradient(ellipse_90%_55%_at_50%_42%,#1B5E46_0%,transparent_70%),linear-gradient(180deg,#0E3B2E,#0A2C22)] px-6 pb-8 pt-14 text-paper md:h-[min(760px,92dvh)] md:rounded-[24px]"
+        className="relative flex h-dvh w-full max-w-md cursor-pointer select-none flex-col bg-[radial-gradient(ellipse_90%_55%_at_50%_42%,#1B5E46_0%,transparent_70%),linear-gradient(180deg,#0E3B2E,#0A2C22)] px-6 pb-8 pt-14 text-paper md:h-[min(760px,92dvh)] md:rounded-3xl"
       >
         {/* Progress bars, one per frame */}
         <div className="absolute inset-x-4 top-4 flex gap-1" aria-hidden="true">
           {frames.map((_, i) => (
-            <span key={i} className="h-[3px] flex-1 overflow-hidden rounded-full bg-paper/25">
+            <span key={i} className="h-0.75 flex-1 overflow-hidden rounded-full bg-paper/25">
               <span
                 key={`${i}-${index}`}
                 className={`block h-full bg-paper ${i < index ? "w-full" : i === index && !last ? "story-bar" : i === index ? "w-full" : "w-0"}`}

@@ -45,7 +45,7 @@ function StageRow({ stage, job, current }: { stage: JobStage; job: JobDetail; cu
   return (
     <div
       className={`flex items-start justify-between gap-3 border-b-[1.5px] border-dashed border-[#D3CCBC] py-3 last:border-b-0 ${
-        current ? "-mx-2 rounded-card border-[1.5px] border-solid !border-ink bg-white px-2" : ""
+        current ? "-mx-2 rounded-card border-[1.5px] border-solid border-ink! bg-white px-2" : ""
       }`}
     >
       <div className="flex gap-2.5">
@@ -61,7 +61,7 @@ function StageRow({ stage, job, current }: { stage: JobStage; job: JobDetail; cu
           <p
             className={`mt-0.5 text-xs ${
               stage.status === "flagged" ? "text-fail" : later ? "text-[#7C8882]" : "text-[#4F5F57]"
-            } ${stage.status === "delivered" && job.role === "client" ? "font-semibold !text-ink" : ""}`}
+            } ${stage.status === "delivered" && job.role === "client" ? "font-semibold text-ink!" : ""}`}
           >
             {stageLine(stage, job)}
           </p>
@@ -72,7 +72,7 @@ function StageRow({ stage, job, current }: { stage: JobStage; job: JobDetail; cu
         {paid && (
           <span
             key={stage.paidAt}
-            className="stamp-land mt-1 inline-block rounded-stamp border-2 border-ink bg-lime px-1.5 py-px text-[10px] font-black tracking-[0.1em]"
+            className="stamp-land mt-1 inline-block rounded-stamp border-2 border-ink bg-lime px-1.5 py-px text-[10px] font-black tracking-widest"
           >
             PAID
           </span>

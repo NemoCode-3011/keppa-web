@@ -11,7 +11,7 @@ export function PassportHeader({ passport, vouchLabel }: { passport: PublicPassp
 
   return (
     <section className="relative rounded-[14px] bg-[radial-gradient(ellipse_90%_70%_at_50%_30%,#1B5E46_0%,transparent_70%),linear-gradient(180deg,#0E3B2E,#0A2C22)] p-5 text-paper">
-      <div className="pointer-events-none absolute inset-[7px] rounded-[9px] border border-paper/15" />
+      <div className="pointer-events-none absolute inset-1.75 rounded-[9px] border border-paper/15" />
       <p className="relative text-[11px] font-semibold tracking-[0.2em] text-paper/60">WORK PASSPORT</p>
       <h1 className="relative mt-1.5 text-[26px] font-extrabold leading-tight">{passport.username}</h1>
       <p className="relative text-[13px] text-paper/70">
@@ -71,7 +71,7 @@ export function StampPage({ passport, intro }: { passport: PublicPassport; intro
               PAID
               <span className="text-[9px] font-semibold tracking-normal opacity-70">{monthYear(s.paidAt)}</span>
               {s.onTime && (
-                <span className="absolute -right-0.5 bottom-0.5 flex size-[18px] items-center justify-center rounded-full bg-ink text-[10px] text-lime">
+                <span className="absolute -right-0.5 bottom-0.5 flex size-4.5 items-center justify-center rounded-full bg-ink text-[10px] text-lime">
                   ✓
                 </span>
               )}

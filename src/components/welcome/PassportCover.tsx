@@ -9,7 +9,7 @@ import { HowItWorks } from "./HowItWorks";
 function Detail({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="text-[10px] tracking-[0.05em] text-[#6F7C75]">{label}</dt>
+      <dt className="text-[10px] tracking-widerxt-[#6F7C75]">{label}</dt>
       <dd className="text-[15px] font-bold">{value}</dd>
     </div>
   );
@@ -106,7 +106,7 @@ export function PassportCover() {
 
           {/* The holder block, like the details page of a real passport */}
           <div className="fade-up relative mt-5 flex gap-4 rounded-card border-[1.5px] border-line p-3.5 [animation-delay:200ms]">
-            <div className="flex h-[88px] w-[72px] shrink-0 items-center justify-center rounded-[10px] bg-ink text-4xl font-black text-lime">
+            <div className="flex h-22 w-18 shrink-0 items-center justify-center rounded-[10px] bg-ink text-4xl font-black text-lime">
               {user?.username.charAt(0).toUpperCase()}
             </div>
             <dl className="grid content-start gap-1.5">
@@ -131,7 +131,7 @@ export function PassportCover() {
                 <p className="text-[13px] text-[#4F5F57]">Your first paid job gets stamped here.</p>
                 <div className="mt-2.5 flex gap-2.5" aria-hidden="true">
                   {[0, 1, 2, 3].map((i) => (
-                    <span key={i} className="size-[50px] rounded-full border-[1.5px] border-dashed border-[#B9B2A2]" />
+                    <span key={i} className="size-12.5 rounded-full border-[1.5px] border-dashed border-[#B9B2A2]" />
                   ))}
                 </div>
               </div>
@@ -187,7 +187,7 @@ export function PassportCover() {
             </div>
 
             {/* The emblem, with its holographic foil */}
-            <div className="relative mx-auto mt-12 flex h-[92px] w-[92px] items-center justify-center overflow-hidden rounded-3xl border-[1.5px] border-lime shadow-[0_0_44px_rgba(200,242,90,.18)]">
+            <div className="relative mx-auto mt-12 flex h-23 w-23 items-center justify-center overflow-hidden rounded-3xl border-[1.5px] border-lime shadow-[0_0_44px_rgba(200,242,90,.18)]">
               <svg
                 width="58"
                 height="58"

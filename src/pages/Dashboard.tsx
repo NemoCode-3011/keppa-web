@@ -76,8 +76,8 @@ function AvatarMenu({ user, light = false }: { user: User; light?: boolean }) {
 // Laptops only: the green "cover" side of the open passport, with you and your money
 function LaptopCover({ user, data, isEmpty }: { user: User; data?: DashboardData; isEmpty: boolean }) {
   return (
-    <aside className="relative hidden h-dvh w-[500px] shrink-0 flex-col bg-[radial-gradient(ellipse_80%_60%_at_30%_70%,#17543F_0%,transparent_70%),linear-gradient(180deg,#0E3B2E,#0A2C22)] px-14 py-11 text-paper lg:flex">
-      <div className="pointer-events-none absolute inset-[18px] rounded-[14px] border border-lime/20" />
+    <aside className="relative hidden h-dvh w-125 shrink-0 flex-col bg-[radial-gradient(ellipse_80%_60%_at_30%_70%,#17543F_0%,transparent_70%),linear-gradient(180deg,#0E3B2E,#0A2C22)] px-14 py-11 text-paper lg:flex">
+      <div className="pointer-events-none absolute inset-4.5 rounded-[14px] border border-lime/20" />
 
       <div className="relative flex items-center justify-between">
         <div className="flex items-center gap-2.5">
