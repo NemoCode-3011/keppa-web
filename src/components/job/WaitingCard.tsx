@@ -1,40 +1,32 @@
 import { Link } from "react-router";
 import type { WaitingItem } from "../../types/models";
-import { formatPi, fractionLeft, timeLeft } from "../../lib/format";
+import { formatPi, timeLeft } from "../../lib/format";
 
-// A ring that empties as time runs out
-function Ring({ left }: { left: number }) {
-  const length = 100.5; // the circle's outline length
-  return (
-    <svg width="40" height="40" viewBox="0 0 40 40" className="shrink-0" aria-hidden="true">
-      <circle cx="20" cy="20" r="16" fill="none" stroke="#E3E7E9" strokeWidth="4" />
-      <circle
-        cx="20" cy="20" r="16" fill="none" stroke="#0E3B2E" strokeWidth="4" strokeLinecap="round"
-        strokeDasharray={length} strokeDashoffset={length * (1 - left)} transform="rotate(-90 20 20)"
-      />
-    </svg>
-  );
-}
-
-// One thing the person needs to do. The whole card is the button.
-export function WaitingCard({ item, urgent }: { item: WaitingItem; urgent: boolean }) {
-  const verb = item.action === "check" ? "Check" : "Send";
+// One thing the person needs to do, as a torn receipt slip with a clear button
+export function WaitingCard({ item }: { item: WaitingItem }) {
+  const isDeliver = item.action === "send";
   const left = timeLeft(item.dueAt);
 
+  const title = isDeliver ? `Deliver stage ${item.stageNumber}` : `Check stage ${item.stageNumber}`;
+  const detail = isDeliver
+    ? `${item.jobTitle} · ${formatPi(item.amount)} Pi · due in ${left}`
+    : `${item.jobTitle} · you hired · pays out in ${left}`;
+
   return (
-    <Link
-      to={`/jobs/${item.jobId}`}
-      className={`flex items-center gap-3 rounded-card bg-white p-4 active:scale-[0.99] ${urgent ? "border-[1.5px] border-lime" : ""}`}
-      aria-label={`${verb} stage ${item.stageNumber} of ${item.jobTitle}, ${left} left`}
-    >
-      <Ring left={fractionLeft(item.startedAt, item.dueAt)} />
-      <div className="flex-1">
-        <p className="font-semibold">{verb} stage {item.stageNumber}</p>
-        <p className="text-xs text-[#5A6B62]">
-          {item.jobTitle} · {formatPi(item.amount)} Pi
-        </p>
+    <div className="receipt-paper flex items-center justify-between gap-3 bg-paper px-4 pb-5 pt-3.5">
+      <div className="min-w-0">
+        <p className="text-[15px] font-bold">{title}</p>
+        <p className="mt-0.5 truncate text-[13px] text-[#4F5F57]">{detail}</p>
       </div>
-      <span className="whitespace-nowrap text-sm font-semibold">{left} ›</span>
-    </Link>
+      {/* Your own work gets the solid button; checking someone else's gets the outline */}
+      <Link
+        to={`/jobs/${item.jobId}`}
+        className={`flex h-11 shrink-0 items-center rounded-btn px-4 text-sm font-bold active:scale-[0.97] ${
+          isDeliver ? "bg-ink text-paper" : "border-[1.5px] border-ink"
+        }`}
+      >
+        {isDeliver ? "Deliver" : "Review"}
+      </Link>
+    </div>
   );
 }

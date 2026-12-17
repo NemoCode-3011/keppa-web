@@ -8,6 +8,9 @@
   --color-slate: #46535A;
   --color-slate-bg: #E3E7E9;
   --color-line: #DDD6C8;
+  --color-night: #030D09;
+  --color-deep: #0A2A1F;
+  --color-moss: #1C6A4F;
   --font-sans: "Archivo Variable", system-ui, sans-serif;
   --font-mono: "Martian Mono", monospace;
   --radius-stamp: 4px;
@@ -18,6 +21,12 @@
 
 body {
   @apply bg-paper text-ink font-sans;
+
+  /* Nothing in Keppa should ever scroll sideways */
+  html,
+  body {
+    overflow-x: clip;
+  }
 }
 
 /* The welcome moment: the check draws in, lines rise, the stamp slams down */
@@ -103,30 +112,148 @@ body {
 }
 
 /* The passport as a real object: it tilts on laptops and its cover swings open */
-.book { transform-style: preserve-3d; transition: transform 0.25s ease-out; }
+.book {
+  transform-style: preserve-3d;
+  transition: transform 0.25s ease-out;
+}
+
 .cover {
   transform-origin: left center;
   transform-style: preserve-3d;
   transition: transform 1s cubic-bezier(0.6, 0.05, 0.2, 1);
 }
-.book.is-open .cover { transform: rotateY(-165deg); }
 
-/* Each side of the cover only shows when it faces you */
-.cover-front, .cover-back { backface-visibility: hidden; }
-.cover-back { transform: rotateY(180deg); }
-
-@media (min-width: 768px) {
-  .book:not(.is-open) { transform: rotateY(var(--ry, 0deg)) rotateX(var(--rx, 0deg)); }
+.book.is-open .cover {
+  transform: rotateY(-165deg);
 }
 
-/* On laptops, the steps fade out while the passport opens over them */
-.pitch { transition: opacity 0.5s ease; }
-.welcome:has(.book.is-open) .pitch { opacity: 0; }
+/* Each side of the cover only shows when it faces you */
+.cover-front,
+.cover-back {
+  backface-visibility: hidden;
+}
+
+.cover-back {
+  transform: rotateY(180deg);
+}
+
+@media (min-width: 768px) {
+  .book:not(.is-open) {
+    transform: rotateY(var(--ry, 0deg)) rotateX(var(--rx, 0deg));
+  }
+}
+
+
 /* Holographic foil on the emblem. Light moves with the pointer or phone tilt. */
 .foil {
-  position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: screen;
   background: linear-gradient(115deg, transparent 25%, rgb(200 242 90 / 0.45) 42%, rgb(140 235 205 / 0.4) 50%, rgb(200 242 90 / 0.2) 58%, transparent 72%);
   background-size: 260% 260%;
   background-position: var(--fx, 50%) var(--fy, 50%);
   transition: background-position 0.15s ease-out;
+}
+
+/* Phones have no pointer to follow, so the foil sweeps on its own.
+   If the phone reports tilt, the "tilting" class switches this off. */
+@keyframes foil-sweep {
+
+  0%,
+  100% {
+    background-position: 0% 0%;
+  }
+
+  50% {
+    background-position: 100% 100%;
+  }
+}
+
+@media (hover: none) {
+  .book:not(.tilting) .foil {
+    animation: foil-sweep 5s ease-in-out infinite;
+  }
+}
+
+/* Ticket: notches cut into the top and bottom edges, where the stub tears off */
+.ticket {
+  --x: calc(100% - var(--stub, 92px));
+  -webkit-mask:
+    radial-gradient(circle 8px at var(--x) 0, transparent 98%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle 8px at var(--x) 100%, transparent 98%, #000) bottom / 100% 51% no-repeat;
+  mask:
+    radial-gradient(circle 8px at var(--x) 0, transparent 98%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle 8px at var(--x) 100%, transparent 98%, #000) bottom / 100% 51% no-repeat;
+}
+
+/* Laptop welcome: the hub breathes, stage 02 blinks while held, a pulse runs when approved */
+@keyframes hub-breathe {
+  50% { box-shadow: 0 0 120px rgba(200, 242, 90, 0.45), inset 0 0 0 1.5px rgba(200, 242, 90, 0.8); }
+}
+@keyframes hub-blink { 50% { opacity: 0.3; } }
+@keyframes hub-pulse {
+  from { stroke-dashoffset: 26; }
+  to { stroke-dashoffset: -352; }
+}
+@keyframes pop {
+  0% { transform: scale(0.7); opacity: 0; }
+  60% { transform: scale(1.06); }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes stamp-in {
+  from { scale: 2; opacity: 0; }
+  to { scale: 1; opacity: 1; }
+}
+/* Laptop welcome: everything fades up once on load */
+@keyframes fade-up {
+  from { opacity: 0; translate: 0 16px; }
+}
+.fade-up { animation: fade-up 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fade-up { animation: none; }
+}
+
+/* Welcome: each letter of KEPPA rises up out of a hidden line */
+@keyframes letter-up {
+  from { transform: translateY(105%); }
+}
+.letter-up {
+  display: inline-block;
+  animation: letter-up 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* Dark frosted glass: white text stays readable, the letters show softly through */
+.glass {
+  background: rgba(10, 44, 34, 0.55);
+  border: 1px solid rgba(244, 242, 236, 0.2);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  color: #F4F2EC;
+}
+@media (prefers-reduced-motion: reduce) {
+  .letter-up { animation: none; }
+}
+
+/* New Job: the receipt's torn bottom edge */
+.receipt-paper {
+  -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - 8px) no-repeat,
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 12px 8px repeat-x;
+  mask: linear-gradient(#000 0 0) top / 100% calc(100% - 8px) no-repeat,
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 12px 8px repeat-x;
+}
+
+/* The READY TO SEND stamp lands once */
+@keyframes stamp-land {
+  from { opacity: 0; transform: rotate(-10deg) scale(2.2); }
+  to { opacity: 1; transform: rotate(-10deg) scale(1); }
+}
+.stamp-land {
+  transform: rotate(-10deg);
+  animation: stamp-land 0.38s cubic-bezier(0.3, 1.6, 0.5, 1) 0.3s both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .stamp-land { animation: none; }
 }

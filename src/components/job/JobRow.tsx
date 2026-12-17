@@ -1,36 +1,36 @@
 import { Link } from "react-router";
 import type { JobSummary } from "../../types/models";
-import { formatPi } from "../../lib/format";
 
-// One active job, receipt style: green = paid, lime = waiting, gray = still ahead
+// One job in two lines, with dots for its stages: dark = paid, lime = waiting, grey = still ahead
 export function JobRow({ job }: { job: JobSummary }) {
+  const current = Math.min(job.stagesPaid + 1, job.stagesTotal);
+  const who = job.role === "client" ? `You hired ${job.otherPerson}` : `For ${job.otherPerson}`;
+
   return (
-    <Link to={`/jobs/${job.id}`} className="block border-b-[1.5px] border-dashed border-line py-3 last:border-b-0">
-      <div className="flex justify-between">
-        <span className="font-semibold">{job.title}</span>
-        <b className="tabular-nums">{formatPi(job.total)} Pi</b>
+    <Link
+      to={`/jobs/${job.id}`}
+      className="flex items-center justify-between gap-3 border-b border-[#D9D2C3] py-3 last:border-b-0"
+    >
+      <div className="min-w-0">
+        <p className="truncate text-[15px] font-bold">{job.title}</p>
+        <p className="mt-0.5 text-[13px] text-[#4F5F57]">
+          {who} · stage {current} of {job.stagesTotal}
+        </p>
       </div>
-      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#5A6B62]">
-        <span>
-          with {job.otherPerson} ·{" "}
-          <span className="rounded-full bg-[#EFEDE6] px-1.5 py-px">
-            {job.role === "freelancer" ? "You're working" : "You're paying"}
-          </span>
-        </span>
-        <span className="flex items-center gap-2">
-          {job.stagesPaid} of {job.stagesTotal} paid
-          <span className="flex gap-[3px]" aria-hidden="true">
-            {Array.from({ length: job.stagesTotal }, (_, i) => (
-              <span
-                key={i}
-                className={`h-[5px] w-4 rounded-sm ${
-                  i < job.stagesPaid ? "bg-ink" : i < job.stagesPaid + job.stagesWaiting ? "bg-lime" : "bg-slate-bg"
-                }`}
-              />
-            ))}
-          </span>
-        </span>
-      </div>
+      <span className="flex shrink-0 gap-1" aria-label={`${job.stagesPaid} of ${job.stagesTotal} stages paid`}>
+        {Array.from({ length: job.stagesTotal }, (_, i) => (
+          <span
+            key={i}
+            className={`size-2 rounded-full ${
+              i < job.stagesPaid
+                ? "bg-ink"
+                : i < job.stagesPaid + job.stagesWaiting
+                  ? "bg-lime ring-[1.5px] ring-ink"
+                  : "bg-[#C9C2B2]"
+            }`}
+          />
+        ))}
+      </span>
     </Link>
   );
 }

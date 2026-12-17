@@ -37,6 +37,8 @@ export function PassportCover() {
     // report tilt, the foil just stays still, which is fine.
     function onTilt(e: DeviceOrientationEvent) {
       if (e.gamma === null || e.beta === null) return;
+      // Real tilt is coming in, so let it drive the foil instead of the automatic sweep
+      book!.classList.add("tilting");
       setLight(
         Math.max(-0.5, Math.min(0.5, e.gamma / 60)),
         Math.max(-0.5, Math.min(0.5, (e.beta - 45) / 60)),
@@ -64,17 +66,17 @@ export function PassportCover() {
   const open = user !== null;
 
   return (
-    <div className="relative z-10 shrink-0 [perspective:1400px]">
+    <div className="relative z-10 shrink-0 perspective-[1400px]">
       <div
         ref={bookRef}
-        className={`book relative h-dvh w-screen md:h-[640px] md:w-[400px] ${open ? "is-open" : ""}`}
+        className={`book relative h-dvh w-full md:h-[min(640px,calc(100dvh-4rem))] md:w-100 ${open ? "is-open" : ""}`}
       >
         {/* Page 1, revealed when the cover opens */}
         <section className="absolute inset-0 flex flex-col bg-[#FBFAF6] px-6 pb-8 pt-10 text-ink md:rounded-[6px_16px_16px_6px] md:border md:border-line">
-          <p className="text-xs font-extrabold tracking-[0.14em] text-[#5A6B62] [font-stretch:62%]">
+          <p className="text-xs font-extrabold tracking-[0.14em] text-[#5A6B62] font-stretch-62%">
             PAGE 1 · HOLDER
           </p>
-          <h2 className="mt-4 text-[32px] font-extrabold leading-[1.05] tracking-tight [font-stretch:115%]">
+          <h2 className="mt-4 text-[32px] font-extrabold leading-[1.05] tracking-tight font-stretch-115%">
             {user?.isNew ? "Welcome," : "Welcome back,"}
             <br />
             {user?.username}.
@@ -87,7 +89,7 @@ export function PassportCover() {
               </p>
               {open && (
                 <span
-                  className="slam mt-8 self-end rounded-stamp border-[2.5px] border-ink px-3 py-1.5 font-extrabold tracking-[0.14em] [animation-delay:0.9s] [font-stretch:62%]"
+                  className="slam mt-8 self-end rounded-stamp border-[2.5px] border-ink px-3 py-1.5 font-extrabold tracking-[0.14em] [animation-delay:0.9s] font-stretch-62%"
                   aria-label="Passport issued"
                 >
                   ISSUED
@@ -100,7 +102,10 @@ export function PassportCover() {
                 >
                   Create your first job
                 </button>
-                <button onClick={() => navigate("/home")} className="h-11 w-full underline">
+                <button
+                  onClick={() => navigate("/home")}
+                  className="h-11 w-full underline"
+                >
                   Go to dashboard
                 </button>
               </div>
@@ -118,11 +123,13 @@ export function PassportCover() {
               className="pointer-events-none absolute inset-3 rounded-[12px_4px_4px_12px] border border-lime/15"
               aria-hidden="true"
             />
-            <p className="text-xs font-extrabold tracking-[0.16em] text-lime/70 [font-stretch:62%]">
+            <p className="text-xs font-extrabold tracking-[0.16em] text-lime/70 font-stretch-62%">
               THIS PASSPORT BELONGS TO
             </p>
-            <p className="mt-2 text-2xl font-extrabold text-paper [font-stretch:115%]">{user?.username}</p>
-            <p className="mt-6 max-w-[220px] text-xs text-[#8FA89B]">
+            <p className="mt-2 text-2xl font-extrabold text-paper font-stretch-115%">
+              {user?.username}
+            </p>
+            <p className="mt-6 max-w-55 text-xs text-[#8FA89B]">
               Every stamp inside is a real payment on Pi. Nobody can fake one.
             </p>
           </div>
@@ -135,15 +142,31 @@ export function PassportCover() {
               aria-hidden="true"
             />
 
-            <p className="rise relative text-center text-xs font-extrabold tracking-[0.16em] text-lime [font-stretch:62%]">
+            <p className="rise relative text-center text-xs font-extrabold tracking-[0.16em] text-lime font-stretch-62%">
               WORK PASSPORT
             </p>
 
             {/* The emblem, with its holographic foil */}
-            <div className="relative mx-auto mt-14 flex h-24 w-24 items-center justify-center overflow-hidden rounded-[24px] border-[1.5px] border-lime">
-              <svg width="58" height="58" viewBox="0 0 96 96" role="img" aria-label="Keppa">
-                <path d="M32 22V74" stroke="#F4F2EC" strokeWidth="10" strokeLinecap="round" />
-                <path d="M66 22L36 50" stroke="#F4F2EC" strokeWidth="10" strokeLinecap="round" />
+            <div className="relative mx-auto mt-14 flex h-24 w-24 items-center justify-center overflow-hidden rounded-3xl border-[1.5px] border-lime">
+              <svg
+                width="58"
+                height="58"
+                viewBox="0 0 96 96"
+                role="img"
+                aria-label="Keppa"
+              >
+                <path
+                  d="M32 22V74"
+                  stroke="#F4F2EC"
+                  strokeWidth="10"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M66 22L36 50"
+                  stroke="#F4F2EC"
+                  strokeWidth="10"
+                  strokeLinecap="round"
+                />
                 <path
                   className="draw-check"
                   d="M40 52L52 66L72 40"
@@ -156,20 +179,38 @@ export function PassportCover() {
               </svg>
               <div className="foil" />
             </div>
-            <p className="rise relative mt-3 text-center text-2xl font-bold tracking-tight [animation-delay:0.4s]">
-              keppa
+            {/* The wordmark rises letter by letter, the same signature move as the laptop welcome */}
+            <p
+              className="relative mt-3 flex justify-center overflow-hidden py-[0.08em] text-2xl font-bold tracking-tight"
+              aria-label="keppa"
+            >
+              {"keppa".split("").map((letter, i) => (
+                <span
+                  key={i}
+                  className="letter-up"
+                  style={{ animationDelay: `${400 + i * 70}ms` }}
+                  aria-hidden="true"
+                >
+                  {letter}
+                </span>
+              ))}
             </p>
 
             <div className="relative mt-auto">
-              <h1 className="text-[28px] font-extrabold leading-[1.05] tracking-tight [font-stretch:118%]">
-                <span className="rise block [animation-delay:0.7s]">Work delivered.</span>
-                <span className="rise block text-lime [animation-delay:0.9s]">Payment kept.</span>
+              {/* Say plainly what Keppa does, same promise as the laptop welcome */}
+              <h1 className="text-[30px] font-extrabold leading-[1.05] tracking-tight font-stretch-118%">
+                <span className="rise block [animation-delay:0.8s]">
+                  Freelance work,
+                </span>
+                <em className="rise block text-lime [animation-delay:1s]">
+                  paid up front.
+                </em>
               </h1>
-              <p className="rise mt-2 text-sm text-[#B9CBBF] [animation-delay:1.1s]">
-                Every paid job is stamped on your passport.
+              <p className="rise mt-2 text-sm text-[#B9CBBF] [animation-delay:1.2s]">
+                Your client pays first. Keppa holds it and pays you as you deliver.
               </p>
 
-              <div className="rise mt-6 [animation-delay:1.3s]">
+              <div className="rise mt-6 [animation-delay:1.4s]">
                 {inPi ? (
                   <button
                     onClick={handleSignIn}
@@ -187,12 +228,17 @@ export function PassportCover() {
 
                 {signIn.error && (
                   // Softer red here, because brick red disappears on dark green
-                  <p className="mt-3 text-center text-sm text-[#F08A7E]" role="alert">
+                  <p
+                    className="mt-3 text-center text-sm text-[#F08A7E]"
+                    role="alert"
+                  >
                     {signIn.error.message}
                   </p>
                 )}
 
-                <p className="mt-3 text-center text-xs text-[#8FA89B]">Works on Pi Network</p>
+                <p className="mt-3 text-center text-xs text-[#8FA89B]">
+                  Works on Pi Network
+                </p>
               </div>
             </div>
           </section>
