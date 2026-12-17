@@ -1,0 +1,86 @@
+import type { PublicPassport } from "../../api/passport";
+
+const monthYear = (iso: string) =>
+  new Date(iso).toLocaleDateString("en", { month: "short", year: "2-digit" }).toUpperCase();
+const sinceText = (iso: string) => new Date(iso).toLocaleDateString("en", { month: "short", year: "numeric" });
+const TILT = [-10, 8, -4, 12, -8, 5];
+
+// The green passport header with the three numbers. Shared by "my passport" and the public one.
+export function PassportHeader({ passport, vouchLabel }: { passport: PublicPassport; vouchLabel: string }) {
+  const isNew = passport.jobsCount === 0;
+
+  return (
+    <section className="relative rounded-[14px] bg-[radial-gradient(ellipse_90%_70%_at_50%_30%,#1B5E46_0%,transparent_70%),linear-gradient(180deg,#0E3B2E,#0A2C22)] p-5 text-paper">
+      <div className="pointer-events-none absolute inset-[7px] rounded-[9px] border border-paper/15" />
+      <p className="relative text-[11px] font-semibold tracking-[0.2em] text-paper/60">WORK PASSPORT</p>
+      <h1 className="relative mt-1.5 text-[26px] font-extrabold leading-tight">{passport.username}</h1>
+      <p className="relative text-[13px] text-paper/70">
+        On Keppa since {sinceText(passport.since)}
+        {passport.verified && " · Verified Pioneer"}
+      </p>
+
+      {isNew ? (
+        <span className="relative mt-4 inline-block rounded-full bg-lime px-2.5 py-1 text-xs font-bold text-ink">
+          New on Keppa
+        </span>
+      ) : (
+        <div className="relative mt-4 flex justify-between tabular-nums">
+          <Stat value={String(passport.jobsCount)} label="paid jobs" />
+          <Stat value={`${passport.onTimeRate}%`} label="on time" />
+          <Stat value={String(passport.vouches.length)} label={vouchLabel} />
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Stat({ value, label }: { value: string; label: string }) {
+  return (
+    <div>
+      <p className="text-[26px] font-black leading-none font-stretch-115%">{value}</p>
+      <p className="mt-1 text-xs text-paper/70">{label}</p>
+    </div>
+  );
+}
+
+// The newest stamps, big enough to read. The newest one is lime.
+export function StampPage({ passport, intro }: { passport: PublicPassport; intro: string }) {
+  const extra = passport.jobsCount - passport.stamps.length;
+
+  return (
+    <section className="rounded-card bg-paper p-4">
+      <p className="text-[13px] text-[#4F5F57]">{intro}</p>
+
+      {passport.stamps.length === 0 ? (
+        <div className="mt-3 grid grid-cols-3 gap-3" aria-hidden="true">
+          {[0, 1, 2].map((i) => (
+            <span key={i} className="aspect-square rounded-full border-[1.5px] border-dashed border-[#C9C2B2]" />
+          ))}
+        </div>
+      ) : (
+        <div className="mt-3 grid grid-cols-3 gap-3">
+          {passport.stamps.map((s, i) => (
+            <span
+              key={i}
+              style={{ rotate: `${TILT[i % TILT.length]}deg` }}
+              className={`relative flex aspect-square flex-col items-center justify-center rounded-full border-[2.5px] border-ink text-xs font-black tracking-[0.08em] ${
+                i === 0 ? "bg-lime" : ""
+              }`}
+              aria-label={`Paid ${monthYear(s.paidAt)}${s.onTime ? ", on time" : ""}`}
+            >
+              PAID
+              <span className="text-[9px] font-semibold tracking-normal opacity-70">{monthYear(s.paidAt)}</span>
+              {s.onTime && (
+                <span className="absolute -right-0.5 bottom-0.5 flex size-[18px] items-center justify-center rounded-full bg-ink text-[10px] text-lime">
+                  ✓
+                </span>
+              )}
+            </span>
+          ))}
+        </div>
+      )}
+
+      {extra > 0 && <p className="mt-3 text-center text-xs text-[#4F5F57]">+{extra} more</p>}
+    </section>
+  );
+}
