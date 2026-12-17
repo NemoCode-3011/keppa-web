@@ -6,8 +6,8 @@ export const mockDashboard: Dashboard = {
   passport: { view: "freelancer", count: 23, onTimeRate: 96, trustCount: 4, verified: true },
   held: "120.0000000",
   waitingOnYou: [
-    { jobId: "job-2", stageNumber: 2, action: "check", jobTitle: "Shop flyer", amount: "50.0000000", startedAt: hoursFromNow(-24), dueAt: hoursFromNow(48) },
-    { jobId: "job-1", stageNumber: 3, action: "send", jobTitle: "Brand kit", amount: "30.0000000", startedAt: hoursFromNow(-48), dueAt: hoursFromNow(120) },
+    { jobId: "job-2", stageNumber: 2, action: "check", jobTitle: "Shop flyer", stageTitle: "Final flyer", otherPerson: "Kemi", amount: "50.0000000", startedAt: hoursFromNow(-24), dueAt: hoursFromNow(48) },
+    { jobId: "job-1", stageNumber: 3, action: "send", jobTitle: "Brand kit", stageTitle: "Social pack", otherPerson: "Ada", amount: "30.0000000", startedAt: hoursFromNow(-48), dueAt: hoursFromNow(120) },
   ],
   active: [
     { id: "job-1", title: "Brand kit", total: "120.0000000", role: "freelancer", otherPerson: "Ada", stagesPaid: 2, stagesWaiting: 0, stagesTotal: 3 },

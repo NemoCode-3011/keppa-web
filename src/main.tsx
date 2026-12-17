@@ -1,5 +1,4 @@
 import "@fontsource-variable/archivo/wdth.css"; // width axis, needed for the stamps and wide headlines
-import "@fontsource/martian-mono/400.css";
 import "./index.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";

@@ -18,6 +18,8 @@ export interface WaitingItem {
   stageNumber: number;
   action: "check" | "send"; // check = client reviews work, send = freelancer delivers
   jobTitle: string;
+  stageTitle: string; // what this part of the job is called, e.g. "Logo"
+  otherPerson: string; // the client (for "send") or the freelancer (for "check")
   amount: string; // 7-decimal string from the backend, e.g. "50.0000000"
   startedAt: string; // when the clock started (delivery, or stage start)
   dueAt: string; // auto-release time for "check", deadline for "send"
