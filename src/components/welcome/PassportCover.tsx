@@ -5,6 +5,23 @@ import { canUsePi } from "../../lib/pi";
 import type { User } from "../../types/models";
 import { HowItWorks } from "./HowItWorks";
 
+// One row in the holder block
+function Detail({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <dt className="text-[10px] tracking-[0.05em] text-[#6F7C75]">{label}</dt>
+      <dd className="text-[15px] font-bold">{value}</dd>
+    </div>
+  );
+}
+
+// A short passport number made from the account id, so it never changes and reveals nothing private
+function passportNumber(id: string) {
+  let n = 0;
+  for (const ch of id) n = (n * 31 + ch.charCodeAt(0)) % 10000;
+  return `KP-${String(n).padStart(4, "0")}`;
+}
+
 // The passport as a real object. On laptops it tilts toward the pointer,
 // the emblem's foil catches the light, and signing in swings the cover open.
 export function PassportCover() {
@@ -66,6 +83,7 @@ export function PassportCover() {
   }
 
   const open = user !== null;
+  const issuedOn = new Date().toLocaleDateString("en", { day: "numeric", month: "short", year: "numeric" });
 
   return (
     <div className="relative z-10 shrink-0 perspective-[1400px]">
@@ -73,47 +91,65 @@ export function PassportCover() {
         ref={bookRef}
         className={`book relative h-dvh w-full md:h-[min(640px,calc(100dvh-4rem))] md:w-100 ${open ? "is-open" : ""}`}
       >
-        {/* Page 1, revealed when the cover opens */}
-        <section className="absolute inset-0 flex flex-col bg-[#FBFAF6] px-6 pb-8 pt-10 text-ink md:rounded-[6px_16px_16px_6px] md:border md:border-line">
-          <p className="text-xs font-extrabold tracking-[0.14em] text-[#5A6B62] font-stretch-62%">
-            PAGE 1 · HOLDER
-          </p>
-          <h2 className="mt-4 text-[32px] font-extrabold leading-[1.05] tracking-tight font-stretch-115%">
+        {/* Page 1, revealed when the cover opens: the ID page of your new passport */}
+        <section className="absolute inset-0 flex flex-col bg-[#FBFAF6] px-6 pb-8 pt-10 text-ink tabular-nums md:rounded-[6px_16px_16px_6px] md:border md:border-line">
+          <div className="fade-up flex justify-between text-[11px] font-semibold tracking-[0.2em] text-[#6F7C75]">
+            <span>WORK PASSPORT</span>
+            <span>KEPPA</span>
+          </div>
+
+          <h2 className="fade-up mt-4 text-[30px] font-extrabold leading-[1.05] tracking-tight [animation-delay:100ms]">
             {user?.isNew ? "Welcome," : "Welcome back,"}
             <br />
             {user?.username}.
           </h2>
 
+          {/* The holder block, like the details page of a real passport */}
+          <div className="fade-up relative mt-5 flex gap-4 rounded-card border-[1.5px] border-line p-3.5 [animation-delay:200ms]">
+            <div className="flex h-[88px] w-[72px] shrink-0 items-center justify-center rounded-[10px] bg-ink text-4xl font-black text-lime">
+              {user?.username.charAt(0).toUpperCase()}
+            </div>
+            <dl className="grid content-start gap-1.5">
+              <Detail label="HOLDER" value={`@${user?.username ?? ""}`} />
+              <Detail label="ISSUED" value={issuedOn} />
+              <Detail label="PASSPORT NO." value={user ? passportNumber(user.id) : ""} />
+            </dl>
+            {open && user?.isNew && (
+              <span
+                className="slam absolute -bottom-3.5 right-3 rounded-stamp border-[3px] border-ink bg-lime px-2.5 py-1 text-[15px] font-black tracking-[0.12em] [animation-delay:1s]"
+                aria-label="Passport issued"
+              >
+                ISSUED
+              </span>
+            )}
+          </div>
+
           {user?.isNew ? (
             <>
-              <p className="mt-3 text-base text-[#3F5148]">
-                Your passport is open. Every job you finish gets stamped here.
-              </p>
-              {open && (
-                <span
-                  className="slam mt-8 self-end rounded-stamp border-[2.5px] border-ink px-3 py-1.5 font-extrabold tracking-[0.14em] [animation-delay:0.9s] font-stretch-62%"
-                  aria-label="Passport issued"
-                >
-                  ISSUED
-                </span>
-              )}
-              <div className="mt-auto space-y-2">
+              {/* Empty stamp slots: what you're working towards */}
+              <div className="fade-up mt-7 [animation-delay:350ms]">
+                <p className="text-[13px] text-[#4F5F57]">Your first paid job gets stamped here.</p>
+                <div className="mt-2.5 flex gap-2.5" aria-hidden="true">
+                  {[0, 1, 2, 3].map((i) => (
+                    <span key={i} className="size-[50px] rounded-full border-[1.5px] border-dashed border-[#B9B2A2]" />
+                  ))}
+                </div>
+              </div>
+
+              <div className="fade-up mt-auto space-y-2 [animation-delay:500ms]">
                 <button
                   onClick={() => navigate("/jobs/new")}
                   className="h-12 w-full rounded-btn bg-ink font-semibold text-paper active:scale-[0.98]"
                 >
                   Create your first job
                 </button>
-                <button
-                  onClick={() => navigate("/home")}
-                  className="h-11 w-full underline"
-                >
+                <button onClick={() => navigate("/home")} className="h-11 w-full underline">
                   Go to dashboard
                 </button>
               </div>
             </>
           ) : (
-            <p className="mt-3 text-base text-[#3F5148]">Opening your jobs…</p>
+            <p className="fade-up mt-6 text-base text-[#3F5148] [animation-delay:350ms]">Opening your jobs…</p>
           )}
         </section>
 
@@ -144,7 +180,7 @@ export function PassportCover() {
               aria-hidden="true"
             />
 
-            {/* Same quiet label style as the laptop: mono on the left, Pi on the right */}
+            {/* Same quiet label style as the laptop: the label on the left, Pi on the right */}
             <div className="rise relative flex items-center justify-between">
               <p className="text-[11px] font-semibold tracking-[0.2em] text-paper/60">WORK PASSPORT</p>
               <p className="text-xs text-paper/55">Works on Pi Network</p>
