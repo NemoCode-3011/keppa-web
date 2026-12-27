@@ -45,7 +45,7 @@ function CardBody({ post, name }: { post: JobPost; name: string }) {
         <div className="min-w-0">
           <h3 className="text-[17px] font-semibold leading-snug">{post.title}</h3>
           <p className="mt-1.5 text-xs text-[#6F7C75]">
-            {post.skill} · {dueIn(post.deadline)} · {post.applicants} applied
+            {post.skill} · {dueIn(post.deadline)} · {post.applicants} proposal{post.applicants === 1 ? "" : "s"}
           </p>
         </div>
         <p className="shrink-0 text-[28px] font-extrabold leading-none font-stretch-[70%]">

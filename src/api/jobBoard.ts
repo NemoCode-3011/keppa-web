@@ -29,6 +29,17 @@ export interface JobBoardFilters {
 const daysFromNow = (d: number) => new Date(Date.now() + d * 86_400_000).toISOString();
 const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString();
 
+// Mock descriptions, by job id. Jobs posted in mock mode add their own.
+const mockDescriptions: Record<string, string> = {
+  "post-1": "A logo, colours and a menu design for a small bakery. I'll send photos of the shop and our old sign.",
+  "post-2": "One page that explains the app, shows prices and has a sign-up form. I have the text and screenshots ready.",
+  "post-3": "40 photos of shoes and bags. Clean white background, same size, ready for Instagram and our website.",
+  "post-4": "Five posts of about 800 words each, for young people starting to save. Simple language, no jargon.",
+  "post-5": "A 30-second video ad for a phone shop, for WhatsApp status and Instagram. I'll send product clips.",
+  "post-6": "Some customers can't finish paying on our small online store. Find out why and fix it.",
+  "post-7": "Post 3 times a week for a month, reply to comments and suggest ideas. We'll send photos each week.",
+};
+
 const mockPosts: JobPost[] = [
   { id: "post-1", title: "Brand kit for a bakery", skill: "Design", budget: "120.0000000", deadline: daysFromNow(21), postedAt: hoursAgo(2), applicants: 5, client: { username: "ada", paidJobs: 12 } },
   { id: "post-2", title: "Landing page for a tutoring app", skill: "Code", budget: "300.0000000", deadline: daysFromNow(10), postedAt: hoursAgo(26), applicants: 2, client: { username: "kemi", paidJobs: 4 } },
@@ -86,6 +97,7 @@ async function postJob(input: NewJobPost, clientName: string): Promise<JobPost> 
     };
     // Newest first, so it shows at the top of the board straight away
     mockPosts.unshift(post);
+    mockDescriptions[post.id] = input.description;
     return post;
   }
   return api<JobPost>("/jobs", { method: "POST", body: input });
@@ -97,5 +109,73 @@ export function usePostJob(clientName: string) {
     mutationFn: (input: NewJobPost) => postJob(input, clientName),
     // The board needs to show the new job next time it opens
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["job-board"] }),
+  });
+}
+
+// ---------- One job, and sending a proposal for it ----------
+
+export interface JobPostDetail extends JobPost {
+  description: string;
+  clientSince: string; // when the client joined Keppa
+  isMine: boolean; // the signed-in person posted it
+  myProposalId: string | null; // set once the signed-in person has sent a proposal
+}
+
+// One milestone in a proposal. "By project" is sent as a single milestone for the whole bid.
+export interface ProposedMilestone {
+  title: string;
+  amount: string; // 7-decimal string
+  dueAt: string;
+}
+
+export interface NewProposal {
+  coverLetter: string;
+  paidBy: "project" | "milestone";
+  milestones: ProposedMilestone[];
+}
+
+// Mock mode remembers which jobs you've sent proposals to, until the page reloads
+const mockProposals: Record<string, string> = {};
+
+async function getJobPost(id: string, me: string | null): Promise<JobPostDetail> {
+  if (useMocks) {
+    await delay();
+    const post = mockPosts.find((p) => p.id === id);
+    if (!post) throw new Error("not_found");
+    return {
+      ...post,
+      description: mockDescriptions[id] ?? "",
+      clientSince: new Date(Date.now() - 50 * 86_400_000).toISOString(),
+      isMine: post.client.username === me,
+      myProposalId: mockProposals[id] ?? null,
+    };
+  }
+  return api<JobPostDetail>(`/jobs/${id}`);
+}
+
+export function useJobPost(id: string, me: string | null) {
+  return useQuery({ queryKey: ["job-post", id, me], queryFn: () => getJobPost(id, me), enabled: Boolean(id), retry: false });
+}
+
+async function submitProposal(jobId: string, input: NewProposal): Promise<{ id: string }> {
+  if (useMocks) {
+    await delay(700);
+    const id = "proposal-" + Date.now();
+    mockProposals[jobId] = id;
+    const post = mockPosts.find((p) => p.id === jobId);
+    if (post) post.applicants += 1;
+    return { id };
+  }
+  return api<{ id: string }>(`/jobs/${jobId}/applications`, { method: "POST", body: input });
+}
+
+export function useSubmitProposal(jobId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: NewProposal) => submitProposal(jobId, input),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["job-post", jobId] });
+      queryClient.invalidateQueries({ queryKey: ["job-board"] });
+    },
   });
 }

@@ -10,6 +10,7 @@ import { RequireAuth } from "./components/layout/RequireAuth";
 import { SessionGate } from "./components/layout/SessionGate";
 import NotFound from "./pages/NotFound";
 import FindWork from "./pages/FindWork";
+import JobPost from "./pages/JobPost";
 import Start from "./pages/Start";
 
 export default function App() {
@@ -38,6 +39,8 @@ export default function App() {
           />
           {/* The job board. Public, so people can look before signing in */}
           <Route path="/jobs" element={<FindWork />} />
+          {/* One job on the board, also public so shared links work */}
+          <Route path="/jobs/:id" element={<JobPost />} />
           {/* A job that's been agreed and is under way (moved from /jobs/:id) */}
           <Route
             path="/contracts/:id"
