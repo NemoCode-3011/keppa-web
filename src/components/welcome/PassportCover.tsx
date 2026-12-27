@@ -136,15 +136,13 @@ export function PassportCover() {
                 </div>
               </div>
 
-              <div className="fade-up mt-auto space-y-2 [animation-delay:500ms]">
+              <div className="fade-up mt-auto [animation-delay:500ms]">
+                {/* Next: find work or hire */}
                 <button
-                  onClick={() => navigate("/jobs/new")}
+                  onClick={() => navigate("/start")}
                   className="h-12 w-full rounded-btn bg-ink font-semibold text-paper active:scale-[0.98]"
                 >
-                  Create your first job
-                </button>
-                <button onClick={() => navigate("/home")} className="h-11 w-full underline">
-                  Go to dashboard
+                  Continue
                 </button>
               </div>
             </>

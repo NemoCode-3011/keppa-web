@@ -53,7 +53,8 @@ export function LaptopWelcome() {
     signIn.mutate(undefined, {
       onSuccess: (user) => {
         toast(`Signed in as @${user.username}`);
-        navigate("/home");
+        // First time here: ask whether they want to find work or hire
+        navigate(user.isNew ? "/start" : "/home");
       },
     });
   }
