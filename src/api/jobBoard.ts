@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
 import { delay } from "./mocks";
 
@@ -59,5 +59,43 @@ export function useJobBoard(filters: JobBoardFilters) {
     queryKey: ["job-board", filters.skill, filters.q.trim()],
     queryFn: () => getJobBoard(filters),
     placeholderData: (previous) => previous,
+  });
+}
+
+// What a client fills in to post a job. The budget is a 7-decimal string, like everywhere else.
+export interface NewJobPost {
+  title: string;
+  description: string;
+  skill: Skill;
+  budget: string;
+  deadline: string;
+}
+
+async function postJob(input: NewJobPost, clientName: string): Promise<JobPost> {
+  if (useMocks) {
+    await delay();
+    const post: JobPost = {
+      id: "post-" + Date.now(),
+      title: input.title,
+      skill: input.skill,
+      budget: input.budget,
+      deadline: input.deadline,
+      postedAt: new Date().toISOString(),
+      applicants: 0,
+      client: { username: clientName, paidJobs: 0 },
+    };
+    // Newest first, so it shows at the top of the board straight away
+    mockPosts.unshift(post);
+    return post;
+  }
+  return api<JobPost>("/jobs", { method: "POST", body: input });
+}
+
+export function usePostJob(clientName: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: NewJobPost) => postJob(input, clientName),
+    // The board needs to show the new job next time it opens
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["job-board"] }),
   });
 }

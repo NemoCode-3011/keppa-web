@@ -2,7 +2,7 @@ import { BrowserRouter, Routes, Route } from "react-router";
 import { Toaster } from "sonner";
 import Welcome from "./pages/Welcome";
 import Dashboard from "./pages/Dashboard";
-import NewJob from "./pages/NewJob";
+import PostJob from "./pages/PostJob";
 import Job from "./pages/Job";
 import MyPassport from "./pages/MyPassport";
 import Passport from "./pages/Passport";
@@ -23,7 +23,7 @@ export default function App() {
             path="/jobs/new"
             element={
               <RequireAuth>
-                <NewJob />
+                <PostJob />
               </RequireAuth>
             }
           />
