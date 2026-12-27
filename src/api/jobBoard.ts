@@ -1,0 +1,63 @@
+import { useQuery } from "@tanstack/react-query";
+import { api } from "./client";
+import { delay } from "./mocks";
+
+const useMocks = import.meta.env.VITE_USE_MOCKS === "true";
+
+// The same list everywhere: first sign-in, posting a job and the job board filters
+export const SKILLS = ["Design", "Writing", "Code", "Video", "Marketing", "Other"] as const;
+export type Skill = (typeof SKILLS)[number];
+
+// A job a client has posted for anyone to apply to.
+// The parts and their amounts come later, in the application and the offer.
+export interface JobPost {
+  id: string;
+  title: string;
+  skill: Skill;
+  budget: string; // 7-decimal string, e.g. "120.0000000"
+  deadline: string; // when the client wants it all finished
+  postedAt: string;
+  applicants: number;
+  client: { username: string; paidJobs: number }; // paidJobs = jobs they've paid in full on Keppa
+}
+
+export interface JobBoardFilters {
+  skill: Skill | null;
+  q: string;
+}
+
+const daysFromNow = (d: number) => new Date(Date.now() + d * 86_400_000).toISOString();
+const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString();
+
+const mockPosts: JobPost[] = [
+  { id: "post-1", title: "Brand kit for a bakery", skill: "Design", budget: "120.0000000", deadline: daysFromNow(21), postedAt: hoursAgo(2), applicants: 5, client: { username: "ada", paidJobs: 12 } },
+  { id: "post-2", title: "Landing page for a tutoring app", skill: "Code", budget: "300.0000000", deadline: daysFromNow(10), postedAt: hoursAgo(26), applicants: 2, client: { username: "kemi", paidJobs: 4 } },
+  { id: "post-3", title: "Edit 40 product photos", skill: "Design", budget: "60.0000000", deadline: daysFromNow(5), postedAt: hoursAgo(50), applicants: 0, client: { username: "segun", paidJobs: 0 } },
+  { id: "post-4", title: "Write 5 blog posts about saving money", skill: "Writing", budget: "90.0000000", deadline: daysFromNow(14), postedAt: hoursAgo(60), applicants: 7, client: { username: "funmi", paidJobs: 9 } },
+  { id: "post-5", title: "30-second ad for a phone shop", skill: "Video", budget: "150.0000000", deadline: daysFromNow(8), postedAt: hoursAgo(75), applicants: 3, client: { username: "chidi", paidJobs: 2 } },
+  { id: "post-7", title: "Run Instagram for a hair salon for a month", skill: "Marketing", budget: "110.0000000", deadline: daysFromNow(30), postedAt: hoursAgo(30), applicants: 4, client: { username: "tola", paidJobs: 3 } },
+  { id: "post-6", title: "Fix checkout bugs on a small store", skill: "Code", budget: "80.0000000", deadline: daysFromNow(3), postedAt: hoursAgo(96), applicants: 1, client: { username: "bola", paidJobs: 6 } },
+];
+
+async function getJobBoard({ skill, q }: JobBoardFilters): Promise<JobPost[]> {
+  if (useMocks) {
+    await delay();
+    const words = q.trim().toLowerCase();
+    return mockPosts.filter(
+      (p) => (!skill || p.skill === skill) && (!words || p.title.toLowerCase().includes(words)),
+    );
+  }
+  const params = new URLSearchParams();
+  if (skill) params.set("skill", skill);
+  if (q.trim()) params.set("q", q.trim());
+  return api<JobPost[]>(`/jobs?${params}`);
+}
+
+// Open jobs, newest first. Keeps the last list on screen while a new search loads.
+export function useJobBoard(filters: JobBoardFilters) {
+  return useQuery({
+    queryKey: ["job-board", filters.skill, filters.q.trim()],
+    queryFn: () => getJobBoard(filters),
+    placeholderData: (previous) => previous,
+  });
+}
