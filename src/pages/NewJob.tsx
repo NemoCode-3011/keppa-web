@@ -7,7 +7,7 @@ import { ChevronLeft } from "lucide-react";
 import { toast } from "sonner";
 import { useCreateJob } from "../api/jobs";
 import { share } from "../lib/pi";
-import { FEE_PERCENT, LAUNCH_FREE, MAX_STAGES, MIN_JOB_PI, MIN_STAGE_PI, RELEASE_AFTER_DAYS } from "../lib/rules";
+import { FEE_PERCENT, MAX_STAGES, MIN_JOB_PI, MIN_STAGE_PI, RELEASE_AFTER_DAYS } from "../lib/rules";
 
 // Dates from the date picker look like "2026-12-24"
 const today = () => new Date().toISOString().slice(0, 10);
@@ -97,7 +97,7 @@ function JobForm({ onCreated }: { onCreated: (job: CreatedJob) => void }) {
   const errors = formState.errors;
 
   const jobCents = totalCents(stages);
-  const feeCents = LAUNCH_FREE ? 0 : Math.round((jobCents * FEE_PERCENT) / 100);
+  const feeCents = Math.round((jobCents * FEE_PERCENT) / 100);
   const belowMinimum = jobCents < MIN_JOB_PI * 100;
   const who = clientName.trim() || "Your client";
   const whoLower = clientName.trim() || "your client";
@@ -296,7 +296,7 @@ function JobForm({ onCreated }: { onCreated: (job: CreatedJob) => void }) {
             </div>
             <div className="flex justify-between text-[#5A6B62]">
               <span>
-                Keppa fee <span className="text-xs">{LAUNCH_FREE ? "(free while we launch)" : `(${FEE_PERCENT}%)`}</span>
+                Keppa fee <span className="text-xs">({FEE_PERCENT}%)</span>
               </span>
               <span className="tabular-nums">{showPi(feeCents)} Pi</span>
             </div>
@@ -342,7 +342,7 @@ function ReadyToSend({ job }: { job: CreatedJob }) {
   const who = values.clientName.trim() || "your client";
   const link = `${window.location.origin}/j/${job.shareSlug}`;
   const cents = totalCents(values.stages);
-  const feeCents = LAUNCH_FREE ? 0 : Math.round((cents * FEE_PERCENT) / 100);
+  const feeCents = Math.round((cents * FEE_PERCENT) / 100);
   const message = `${values.title}: you can pay for this job on Keppa. Your money stays safe with Keppa, and I only get paid for each part when you're happy with it. ${link}`;
 
   async function handleShare() {

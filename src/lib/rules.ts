@@ -14,7 +14,6 @@ export const MAX_STAGES = 5;
 export const RELEASE_AFTER_DAYS = 3; // money auto-releases this long after delivery
 export const PROBLEM_REFUND_AFTER_DAYS = 7; // flagged money goes back to the client after this
 
-// Keppa's fee, paid by the client on top. Free for the first 1,000 jobs.
-// The backend decides the real fee on each job, so this is only for showing it.
-export const FEE_PERCENT = 3;
-export const LAUNCH_FREE = true;
+// Keppa's fee, paid by the client on top of each part, so the freelancer
+// gets the full amount. The backend decides the real fee, so this is only for showing it.
+export const FEE_PERCENT = 5;
