@@ -24,7 +24,7 @@ export function WaitingCard({ item }: { item: WaitingItem }) {
       </div>
       {/* Your own work gets the solid button; checking someone else's gets the outline */}
       <Link
-        to={`/jobs/${item.jobId}`}
+        to={`/contracts/${item.jobId}`}
         className={`flex h-11 shrink-0 items-center rounded-btn px-4 text-sm font-bold active:scale-[0.97] ${
           isSend ? "bg-ink text-paper" : "border-[1.5px] border-ink"
         }`}

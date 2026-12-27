@@ -7,7 +7,7 @@ export function JobRow({ job }: { job: JobSummary }) {
 
   return (
     <Link
-      to={`/jobs/${job.id}`}
+      to={`/contracts/${job.id}`}
       className="flex items-center justify-between gap-3 border-b border-[#D9D2C3] py-3 last:border-b-0"
     >
       <div className="min-w-0">

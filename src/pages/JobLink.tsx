@@ -201,7 +201,7 @@ export default function JobLink() {
         <div className="mx-auto max-w-md px-4 pb-4 pt-3">
           {paid ? (
             <Link
-              to={`/jobs/${link.jobId}`}
+              to={`/contracts/${link.jobId}`}
               className="flex h-12 items-center justify-center rounded-btn bg-ink font-semibold text-paper"
             >
               Open the job
