@@ -54,9 +54,9 @@ export default function Start() {
           <>
             <p className="text-[13px] text-[#4F5F57]">Welcome, {user?.username}</p>
             <h1 className="mt-2 text-[44px] font-extrabold uppercase leading-[0.9] font-stretch-[62%] lg:text-[72px]">
-              What brings
+              How will you
               <br />
-              you here?
+              use Keppa?
             </h1>
 
             <button
@@ -65,7 +65,7 @@ export default function Start() {
               className="mt-6 flex w-full items-center justify-between gap-4 rounded-[20px] bg-ink p-[18px] text-left text-paper active:scale-[0.99]"
             >
               <span>
-                <span className="block text-[22px] font-bold">Find work</span>
+                <span className="block text-[20px] font-bold leading-tight">I'm a freelancer, looking for work</span>
                 <span className="mt-1 block text-[13px] leading-snug text-[#C9D6CF]">
                   Apply to jobs. Get paid as each part is approved.
                 </span>
@@ -82,9 +82,9 @@ export default function Start() {
               className="mt-2.5 flex w-full items-center justify-between gap-4 rounded-[20px] bg-white p-[18px] text-left active:scale-[0.99]"
             >
               <span>
-                <span className="block text-[22px] font-bold">Hire someone</span>
+                <span className="block text-[20px] font-bold leading-tight">I'm a client, hiring for a project</span>
                 <span className="mt-1 block text-[13px] leading-snug text-[#4F5F57]">
-                  Post a job. Your money is only released when you're happy.
+                  Post a job. Pay only for work you approve.
                 </span>
               </span>
               <span className="flex size-[42px] shrink-0 items-center justify-center rounded-full border-[1.5px] border-ink">
@@ -92,7 +92,7 @@ export default function Start() {
               </span>
             </button>
 
-            <p className="mt-[18px] text-center text-xs text-[#6F7C75]">You can do both. Switch any time from Home.</p>
+            <p className="mt-[18px] text-center text-xs text-[#6F7C75]">Pick one to start. You can do both.</p>
           </>
         ) : (
           <>
