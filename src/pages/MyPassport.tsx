@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Link, useLocation } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft } from "lucide-react";
+import { SideNav, TabBar } from "../components/layout/TabBar";
 import { toast } from "sonner";
 import { useAskVouch, useMyPassport } from "../api/passport";
 import {
@@ -48,16 +48,15 @@ export default function MyPassport() {
   }
 
   return (
-    <div className="min-h-dvh bg-[#E9E6DC] pb-12 text-ink">
-      <div className="mx-auto max-w-md">
+    <div className="min-h-dvh bg-[#E9E6DC] pb-28 text-ink lg:pb-12">
+      <div className="mx-auto max-w-md lg:max-w-2xl">
         <header className="flex items-center justify-between px-2 pb-2 pt-3">
-          <Link
-            to="/home"
-            className="flex h-11 w-11 items-center justify-center"
-            aria-label="Back to dashboard"
-          >
-            <ChevronLeft size={24} strokeWidth={1.75} />
-          </Link>
+          <div className="flex items-center gap-6 pl-2">
+            <h1 className="text-xl font-bold">Your passport</h1>
+            <div className="hidden lg:block">
+              <SideNav tone="light" />
+            </div>
+          </div>
           <button
             type="button"
             onClick={() => sharePassport(user.username)}
@@ -130,7 +129,7 @@ export default function MyPassport() {
               {passport.finishedJobs.map((job) => (
                 <Link
                   key={job.id}
-                  to={`/jobs/${job.id}`}
+                  to={`/contracts/${job.id}`}
                   className="flex items-center justify-between border-b border-[#D9D2C3] py-3 text-sm last:border-b-0"
                 >
                   <span>
@@ -146,6 +145,7 @@ export default function MyPassport() {
           </p>
         </section>
       </div>
+      <TabBar />
     </div>
   );
 }

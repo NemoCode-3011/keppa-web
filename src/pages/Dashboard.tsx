@@ -4,11 +4,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useDashboard } from "../api/jobs";
 import { hasToken, setToken } from "../api/client";
 import { formatPi } from "../lib/format";
-import { PassportCard, EmptyPassportCard, recordLine, sharePassport } from "../components/passport/PassportCard";
+import { PassportCard, EmptyPassportCard, recordLine } from "../components/passport/PassportCard";
 import { WaitingCard } from "../components/job/WaitingCard";
 import { JobRow } from "../components/job/JobRow";
 import { Logo } from "../components/ui/Logo";
-import { HowItWorks } from "../components/welcome/HowItWorks";
+import { SideNav, TabBar } from "../components/layout/TabBar";
 import type { Dashboard as DashboardData, User } from "../types/models";
 
 const useMocks = import.meta.env.VITE_USE_MOCKS === "true";
@@ -86,7 +86,10 @@ function LaptopCover({ user, data, isEmpty }: { user: User; data?: DashboardData
           </span>
           <span className="text-xl font-extrabold font-stretch-115%">keppa</span>
         </div>
-        <AvatarMenu user={user} light />
+        <div className="flex items-center gap-3">
+          <SideNav />
+          <AvatarMenu user={user} light />
+        </div>
       </div>
 
       <div className="relative mt-auto">
@@ -115,20 +118,17 @@ function LaptopCover({ user, data, isEmpty }: { user: User; data?: DashboardData
 
         <div className="mt-10 flex gap-3">
           <Link
-            to="/jobs/new"
+            to="/jobs"
             className="flex h-13 flex-1 items-center justify-center rounded-btn bg-paper font-bold text-ink active:scale-[0.98]"
           >
-            {isEmpty ? "Create your first job" : "New job"}
+            Find work
           </Link>
-          {!isEmpty && (
-            <button
-              type="button"
-              onClick={() => sharePassport(user.username)}
-              className="h-13 flex-1 rounded-btn border border-paper/40 font-semibold active:scale-[0.98]"
-            >
-              Share passport
-            </button>
-          )}
+          <Link
+            to="/jobs/new"
+            className="flex h-13 flex-1 items-center justify-center rounded-btn border border-paper/40 font-semibold active:scale-[0.98]"
+          >
+            Post a job
+          </Link>
         </div>
       </div>
     </aside>
@@ -139,8 +139,6 @@ export default function Dashboard() {
   const queryClient = useQueryClient();
   const user = queryClient.getQueryData<User>(["me"]);
   const { data, isPending, error, refetch } = useDashboard();
-  const navigate = useNavigate();
-  const [showHow, setShowHow] = useState(false);
 
   // No sign-in yet (or the page was reloaded): back to the welcome page
   if (!hasToken() && !useMocks) return <Navigate to="/" replace />;
@@ -184,33 +182,20 @@ export default function Dashboard() {
           )}
 
           {data && isEmpty && (
-            // First visit: say how Keppa fits in, then one clear next step
+            // Nothing running yet: point to the two ways in
             <section className="mt-6 lg:mt-0">
-              <h2 className="text-lg font-bold lg:text-xl">Got a client already?</h2>
+              <h2 className="text-lg font-bold lg:text-xl">Nothing running yet</h2>
               <p className="mt-1.5 text-[15px] leading-relaxed text-[#3F5148] lg:text-base">
-                Agreed a job in a chat or a group? Create it here and send them the link. They pay first, the money
-                stays safe with Keppa, and you get paid as you finish each part.
+                Find a job to apply for, or post one and pick who does it. Jobs you're part of show up here.
               </p>
-              <button
-                type="button"
-                onClick={() => setShowHow(true)}
-                className="mt-4 h-11 rounded-full border-[1.5px] border-ink px-5 text-sm font-semibold active:scale-[0.98]"
-              >
-                Watch how it works (15 seconds)
-              </button>
-              <h3 className="mt-6 text-[15px] font-bold">How it works</h3>
-              <ol className="mt-2 space-y-2 text-[15px]">
-                {["Split the job into parts", "Your client pays it all first", "Finish a part, get paid for it"].map(
-                  (step, i) => (
-                    <li key={step} className="flex gap-3">
-                      <span className="w-5 text-sm font-bold leading-6 text-[#4F5F57] tabular-nums">
-                        {i + 1}
-                      </span>
-                      {step}
-                    </li>
-                  ),
-                )}
-              </ol>
+              <div className="mt-4 flex gap-2.5">
+                <Link to="/jobs" className="flex h-11 items-center rounded-full bg-ink px-5 text-sm font-semibold text-paper active:scale-[0.98]">
+                  Find work
+                </Link>
+                <Link to="/jobs/new" className="flex h-11 items-center rounded-full border-[1.5px] border-ink px-5 text-sm font-semibold active:scale-[0.98]">
+                  Post a job
+                </Link>
+              </div>
             </section>
           )}
 
@@ -242,21 +227,7 @@ export default function Dashboard() {
         </div>
       </main>
 
-      {/* Phones: always in reach of the thumb. Laptops use the button on the green side. */}
-      <div className="fixed inset-x-0 bottom-0 mx-auto max-w-md px-4 pb-4 lg:hidden">
-        <Link
-          to="/jobs/new"
-          className="flex h-12 items-center justify-center rounded-btn bg-ink font-semibold text-paper active:scale-[0.98]"
-        >
-          {isEmpty ? "Create your first job" : "New job"}
-        </Link>
-      </div>
-
-      <HowItWorks
-        open={showHow}
-        onClose={() => setShowHow(false)}
-        cta={{ label: "Create your first job", onClick: () => navigate("/jobs/new") }}
-      />
+      <TabBar />
     </div>
   );
 }

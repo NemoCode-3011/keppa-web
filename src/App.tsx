@@ -3,13 +3,14 @@ import { Toaster } from "sonner";
 import Welcome from "./pages/Welcome";
 import Dashboard from "./pages/Dashboard";
 import NewJob from "./pages/NewJob";
-import JobLink from "./pages/JobLink";
 import Job from "./pages/Job";
 import MyPassport from "./pages/MyPassport";
 import Passport from "./pages/Passport";
 import { RequireAuth } from "./components/layout/RequireAuth";
 import { SessionGate } from "./components/layout/SessionGate";
 import NotFound from "./pages/NotFound";
+import FindWork from "./pages/FindWork";
+import Start from "./pages/Start";
 
 export default function App() {
   return (
@@ -26,8 +27,20 @@ export default function App() {
               </RequireAuth>
             }
           />
+          {/* Shown once after the very first sign-in: find work or hire */}
           <Route
-            path="/jobs/:id"
+            path="/start"
+            element={
+              <RequireAuth>
+                <Start />
+              </RequireAuth>
+            }
+          />
+          {/* The job board. Public, so people can look before signing in */}
+          <Route path="/jobs" element={<FindWork />} />
+          {/* A job that's been agreed and is under way (moved from /jobs/:id) */}
+          <Route
+            path="/contracts/:id"
             element={
               <RequireAuth>
                 <Job />
@@ -44,8 +57,6 @@ export default function App() {
           />
           {/* Public pages: anyone with the link can open these */}
           <Route path="/p/:username" element={<Passport />} />
-          {/* The link clients open. Anyone can view it; signing in happens right on the page. */}
-          <Route path="/j/:slug" element={<JobLink />} />
           {/* Anything else */}
           <Route path="*" element={<NotFound />} />
         </Routes>
