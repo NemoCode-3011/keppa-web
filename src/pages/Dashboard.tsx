@@ -1,16 +1,18 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link, Navigate, useNavigate } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
+import { ChevronRight } from "lucide-react";
 import { useDashboard } from "../api/jobs";
 import { useMyOffers } from "../api/hiring";
+import { useMyProfile, useSaveProfile, type Mode } from "../api/profile";
 import { hasToken, setToken } from "../api/client";
-import { formatPi } from "../lib/format";
-import { PassportCard, EmptyPassportCard, recordLine } from "../components/passport/PassportCard";
+import { formatPi, timeAgo } from "../lib/format";
+import { EmptyPassportCard, PassportCard, recordLine } from "../components/passport/PassportCard";
 import { WaitingCard } from "../components/job/WaitingCard";
 import { JobRow } from "../components/job/JobRow";
 import { Logo } from "../components/ui/Logo";
 import { SideNav, TabBar } from "../components/layout/TabBar";
-import type { Dashboard as DashboardData, User } from "../types/models";
+import type { Dashboard as DashboardData, MyProposal, User } from "../types/models";
 
 const useMocks = import.meta.env.VITE_USE_MOCKS === "true";
 
@@ -57,9 +59,6 @@ function AvatarMenu({ user, light = false }: { user: User; light?: boolean }) {
             <Link to="/me" className="block px-3 py-3 text-sm font-semibold">
               My passport
             </Link>
-            <Link to="/me#finished" className="block px-3 py-3 text-sm font-semibold">
-              Finished jobs
-            </Link>
             <button
               type="button"
               onClick={signOut}
@@ -74,19 +73,186 @@ function AvatarMenu({ user, light = false }: { user: User; light?: boolean }) {
   );
 }
 
-// Laptops only: the green "cover" side of the open passport, with you and your money
-function LaptopCover({ user, data, isEmpty }: { user: User; data?: DashboardData; isEmpty: boolean }) {
+// Working or Hiring. Saved on the profile, so Home opens the same way next time.
+function ModeSwitch({ mode, onChange, dark = false }: { mode: Mode; onChange: (m: Mode) => void; dark?: boolean }) {
+  return (
+    <div role="group" aria-label="Show" className={`grid grid-cols-2 rounded-full p-1 ${dark ? "bg-white/10" : "bg-[#E9E6DC]"}`}>
+      {(["working", "hiring"] as const).map((m) => (
+        <button
+          key={m}
+          type="button"
+          aria-pressed={mode === m}
+          onClick={() => onChange(m)}
+          className={`rounded-full py-2 text-[13px] ${
+            mode === m ? (dark ? "bg-paper font-bold text-ink" : "bg-ink font-bold text-paper") : dark ? "text-[#C9D6CF]" : "text-[#4F5F57]"
+          }`}
+        >
+          {m === "working" ? "Working" : "Hiring"}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// The card at the top: your passport when working, the money you've put in when hiring
+function TopCard({ data, username }: { data: DashboardData; username: string }) {
+  if (data.mode === "working") {
+    return data.passport.count === 0 && data.active.length === 0 ? (
+      <EmptyPassportCard />
+    ) : (
+      <PassportCard passport={data.passport} held={data.held} username={username} />
+    );
+  }
+  return (
+    <section className="rounded-[18px] bg-ink p-4 text-paper">
+      <p className="text-xs text-[#C9D6CF]">Safe with Keppa</p>
+      <p className="text-[34px] font-extrabold leading-none font-stretch-[70%]">
+        {formatPi(data.held)} <span className="text-lime">Pi</span>
+      </p>
+      <p className="mt-1 text-xs text-[#C9D6CF]">Only released when you approve the work.</p>
+      <Link to="/jobs/new" className="mt-3 flex h-11 items-center justify-center rounded-full bg-paper text-sm font-bold text-ink">
+        Post a job
+      </Link>
+    </section>
+  );
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="mt-5 lg:mt-0 lg:mb-10">
+      <h2 className="text-[13px] font-bold lg:text-base">{title}</h2>
+      <div className="mt-2">{children}</div>
+    </section>
+  );
+}
+
+const PROPOSAL_TAG: Record<MyProposal["status"], { label: string; className: string }> = {
+  sent: { label: "Sent", className: "bg-[#E9E6DC] text-[#4F5F57]" },
+  offer: { label: "Offer received", className: "bg-ink text-lime" },
+  hired: { label: "Hired", className: "bg-lime text-ink" },
+  declined: { label: "Declined", className: "bg-[#E9E6DC] text-[#6F7C75]" },
+};
+
+// Everything on Home below the top card, for one mode. Empty sections don't show at all.
+function Sections({ data }: { data: DashboardData }) {
+  const { data: offers } = useMyOffers();
+  const working = data.mode === "working";
+  const nothing =
+    data.waitingOnYou.length === 0 &&
+    data.active.length === 0 &&
+    (working ? data.proposals.length === 0 && !offers?.length : data.posts.length === 0);
+
+  if (nothing) {
+    return (
+      <section className="mt-6 lg:mt-0">
+        <h2 className="text-lg font-bold lg:text-xl">{working ? "Nothing running yet" : "No posts yet"}</h2>
+        <p className="mt-1.5 text-[15px] leading-relaxed text-[#3F5148]">
+          {working
+            ? "Find a job you like and send a proposal. Jobs you're hired for show up here."
+            : "Post a job and pick someone from the proposals. Your hires show up here."}
+        </p>
+        <Link
+          to={working ? "/jobs" : "/jobs/new"}
+          className="mt-4 inline-flex h-11 items-center rounded-full bg-ink px-5 text-sm font-semibold text-paper"
+        >
+          {working ? "Find work" : "Post a job"}
+        </Link>
+      </section>
+    );
+  }
+
+  return (
+    <>
+      {working && offers && offers.length > 0 && (
+        <Section title="Offers for you">
+          <div className="space-y-2">
+            {offers.map((o) => (
+              <Link key={o.id} to={`/offers/${o.id}`} className="flex items-center justify-between gap-3 rounded-2xl bg-ink px-3.5 py-3 text-paper">
+                <span className="min-w-0">
+                  <span className="block text-[11px] text-[#C9D6CF]">@{o.client} sent you an offer</span>
+                  <span className="block truncate text-sm font-semibold">{o.jobTitle}</span>
+                </span>
+                <span className="shrink-0 text-[22px] font-extrabold leading-none font-stretch-[70%]">{formatPi(o.total)} Pi</span>
+              </Link>
+            ))}
+          </div>
+        </Section>
+      )}
+
+      {data.waitingOnYou.length > 0 && (
+        <Section title="Waiting on you">
+          <div className="space-y-2">
+            {data.waitingOnYou.map((item) => (
+              <WaitingCard key={`${item.jobId}-${item.stageNumber}`} item={item} />
+            ))}
+          </div>
+        </Section>
+      )}
+
+      {!working && data.posts.length > 0 && (
+        <Section title="Your posts">
+          <div className="space-y-2">
+            {data.posts.map((post) => (
+              <Link key={post.id} to={`/jobs/${post.id}/proposals`} className="flex items-center justify-between gap-3 rounded-2xl bg-white px-3.5 py-3">
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-semibold">{post.title}</span>
+                  <span className="mt-0.5 block text-xs text-[#6F7C75]">
+                    Posted {timeAgo(post.postedAt).toLowerCase()} · {formatPi(post.budget)} Pi
+                  </span>
+                </span>
+                <span className="flex shrink-0 items-center gap-0.5 text-xs font-bold">
+                  {post.proposals} proposal{post.proposals === 1 ? "" : "s"} <ChevronRight size={14} aria-hidden />
+                </span>
+              </Link>
+            ))}
+          </div>
+        </Section>
+      )}
+
+      {data.active.length > 0 && (
+        <Section title={working ? "Your jobs" : "Your hires"}>
+          <div className="overflow-hidden rounded-2xl bg-white">
+            {data.active.map((job) => (
+              <JobRow key={job.id} job={job} />
+            ))}
+          </div>
+        </Section>
+      )}
+
+      {working && data.proposals.length > 0 && (
+        <Section title="Your proposals">
+          <div className="overflow-hidden rounded-2xl bg-white">
+            {data.proposals.map((p) => (
+              <Link
+                key={p.id}
+                to={`/jobs/${p.jobId}`}
+                className={`flex items-center justify-between gap-3 border-b border-[#EEEAE0] px-3.5 py-2.5 text-[13px] last:border-0 ${
+                  p.status === "declined" ? "text-[#6F7C75]" : ""
+                }`}
+              >
+                <span className="truncate">{p.jobTitle}</span>
+                <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${PROPOSAL_TAG[p.status].className}`}>
+                  {PROPOSAL_TAG[p.status].label}
+                </span>
+              </Link>
+            ))}
+          </div>
+        </Section>
+      )}
+    </>
+  );
+}
+
+// Laptops only: the green side panel with you, the switch and the money
+function LaptopCover({ user, data, mode, onMode }: { user: User; data?: DashboardData; mode: Mode; onMode: (m: Mode) => void }) {
   return (
     <aside className="relative hidden h-dvh w-125 shrink-0 flex-col bg-[radial-gradient(ellipse_80%_60%_at_30%_70%,#17543F_0%,transparent_70%),linear-gradient(180deg,#0E3B2E,#0A2C22)] px-14 py-11 text-paper lg:flex">
       <div className="pointer-events-none absolute inset-4.5 rounded-[14px] border border-lime/20" />
 
       <div className="relative flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <span className="rounded-[8px] ring-1 ring-paper/25">
-            <Logo size={30} />
-          </span>
-          <span className="text-xl font-extrabold font-stretch-115%">keppa</span>
-        </div>
+        <span className="rounded-[8px] ring-1 ring-paper/25">
+          <Logo size={30} />
+        </span>
         <div className="flex items-center gap-3">
           <SideNav />
           <AvatarMenu user={user} light />
@@ -95,42 +261,32 @@ function LaptopCover({ user, data, isEmpty }: { user: User; data?: DashboardData
 
       <div className="relative mt-auto">
         <p className="text-[22px] font-semibold text-paper/85">Hi, {user.username}</p>
+        <div className="mt-5 max-w-xs">
+          <ModeSwitch mode={mode} onChange={onMode} dark />
+        </div>
 
-        {data && !isEmpty && (
+        {data && (
           <>
-            <p className="mt-7 text-[15px] text-paper/60">
-              Safe with Keppa
-            </p>
+            <p className="mt-7 text-[15px] text-paper/60">Safe with Keppa</p>
             <p className="text-[96px] font-black leading-[0.95] tracking-[-0.02em] tabular-nums font-stretch-125%">
               {formatPi(data.held)} <span className="text-[44px] tracking-normal text-lime">Pi</span>
             </p>
-            <Link to="/me" className="mt-4 block text-[15px] text-paper/80">
-              {recordLine(data.passport)} ›
-            </Link>
+            {mode === "working" ? (
+              <Link to="/me" className="mt-4 block text-[15px] text-paper/80">
+                {recordLine(data.passport)} ›
+              </Link>
+            ) : (
+              <p className="mt-4 text-[15px] text-paper/80">Only released when you approve the work.</p>
+            )}
           </>
         )}
 
-        {data && isEmpty && (
-          <>
-            <p className="mt-7 text-[40px] font-extrabold leading-tight">Your passport is ready.</p>
-            <p className="mt-3 text-[15px] text-paper/70">Every job you get paid for is stamped here.</p>
-          </>
-        )}
-
-        <div className="mt-10 flex gap-3">
-          <Link
-            to="/jobs"
-            className="flex h-13 flex-1 items-center justify-center rounded-btn bg-paper font-bold text-ink active:scale-[0.98]"
-          >
-            Find work
-          </Link>
-          <Link
-            to="/jobs/new"
-            className="flex h-13 flex-1 items-center justify-center rounded-btn border border-paper/40 font-semibold active:scale-[0.98]"
-          >
-            Post a job
-          </Link>
-        </div>
+        <Link
+          to={mode === "working" ? "/jobs" : "/jobs/new"}
+          className="mt-10 flex h-13 items-center justify-center rounded-btn bg-paper font-bold text-ink active:scale-[0.98]"
+        >
+          {mode === "working" ? "Find work" : "Post a job"}
+        </Link>
       </div>
     </aside>
   );
@@ -139,40 +295,41 @@ function LaptopCover({ user, data, isEmpty }: { user: User; data?: DashboardData
 export default function Dashboard() {
   const queryClient = useQueryClient();
   const user = queryClient.getQueryData<User>(["me"]);
-  const { data, isPending, error, refetch } = useDashboard();
+  const { data: profile } = useMyProfile();
+  const saveProfile = useSaveProfile();
+  // Until the profile loads, assume working: most people on Pi are looking for work
+  const mode: Mode = profile?.mode ?? "working";
+  const { data, isPending, error, refetch } = useDashboard(mode);
 
   // No sign-in yet (or the page was reloaded): back to the welcome page
   if (!hasToken() && !useMocks) return <Navigate to="/" replace />;
   if (!user) return <Navigate to="/" replace />;
 
-  const isEmpty = Boolean(data && data.active.length === 0 && data.waitingOnYou.length === 0);
+  const switchMode = (m: Mode) => saveProfile.mutate({ mode: m });
 
   return (
-    <div className="min-h-dvh bg-[#E9E6DC] text-ink lg:flex lg:h-dvh lg:overflow-hidden">
-      <LaptopCover user={user} data={data} isEmpty={isEmpty} />
+    <div className="min-h-dvh bg-paper text-ink lg:flex lg:h-dvh lg:overflow-hidden">
+      <LaptopCover user={user} data={data} mode={mode} onMode={switchMode} />
 
-      {/* Phones: everything in one column. Laptops: this is the paper side, and it scrolls on its own. */}
-      <main className="mx-auto max-w-md px-4 pb-28 pt-6 lg:mx-0 lg:h-dvh lg:max-w-none lg:flex-1 lg:overflow-y-auto lg:px-20 lg:pb-12 lg:pt-24">
+      <main className="mx-auto max-w-md px-3.5 pb-28 pt-5 lg:mx-0 lg:h-dvh lg:max-w-none lg:flex-1 lg:overflow-y-auto lg:px-20 lg:pb-12 lg:pt-24">
         <div className="lg:max-w-2xl">
-          {/* Phone-only header and passport card; on laptops these live on the green side */}
+          {/* Phone-only header, switch and top card; on laptops these live on the green side */}
           <div className="lg:hidden">
             <header className="flex items-center justify-between">
               <h1 className="text-xl font-bold">Hi, {user.username}</h1>
               <AvatarMenu user={user} />
             </header>
+            <div className="mt-3">
+              <ModeSwitch mode={mode} onChange={switchMode} />
+            </div>
             {data && (
-              <div className="mt-4">
-                {isEmpty ? (
-                  <EmptyPassportCard />
-                ) : (
-                  <PassportCard passport={data.passport} held={data.held} username={user.username} />
-                )}
+              <div className="mt-3">
+                <TopCard data={data} username={user.username} />
               </div>
             )}
           </div>
 
-          {isPending && <p className="mt-10 text-center text-[#4F5F57]">Loading your jobs…</p>}
-
+          {isPending && <p className="mt-10 text-center text-[#4F5F57]">Loading…</p>}
           {error && (
             <div className="mt-10 text-center">
               <p>{error.message}</p>
@@ -181,77 +338,11 @@ export default function Dashboard() {
               </button>
             </div>
           )}
-
-          <OffersForYou />
-
-          {data && isEmpty && (
-            // Nothing running yet: point to the two ways in
-            <section className="mt-6 lg:mt-0">
-              <h2 className="text-lg font-bold lg:text-xl">Nothing running yet</h2>
-              <p className="mt-1.5 text-[15px] leading-relaxed text-[#3F5148] lg:text-base">
-                Find a job to apply for, or post one and pick who does it. Jobs you're part of show up here.
-              </p>
-              <div className="mt-4 flex gap-2.5">
-                <Link to="/jobs" className="flex h-11 items-center rounded-full bg-ink px-5 text-sm font-semibold text-paper active:scale-[0.98]">
-                  Find work
-                </Link>
-                <Link to="/jobs/new" className="flex h-11 items-center rounded-full border-[1.5px] border-ink px-5 text-sm font-semibold active:scale-[0.98]">
-                  Post a job
-                </Link>
-              </div>
-            </section>
-          )}
-
-          {data && !isEmpty && (
-            <>
-              {data.waitingOnYou.length > 0 && (
-                <section className="mt-6 lg:mt-0">
-                  <h2 className="text-[15px] font-bold lg:text-xl">Waiting on you</h2>
-                  <div className="mt-2 space-y-2 lg:mt-3.5">
-                    {data.waitingOnYou.map((item) => (
-                      <WaitingCard key={`${item.jobId}-${item.stageNumber}`} item={item} />
-                    ))}
-                  </div>
-                </section>
-              )}
-
-              {data.active.length > 0 && (
-                <section className="mt-6 lg:mt-11">
-                  <h2 className="text-[15px] font-bold lg:text-xl">Your jobs</h2>
-                  <div className="mt-1">
-                    {data.active.map((job) => (
-                      <JobRow key={job.id} job={job} />
-                    ))}
-                  </div>
-                </section>
-              )}
-            </>
-          )}
+          {data && <Sections data={data} />}
         </div>
       </main>
 
       <TabBar />
     </div>
-  );
-}
-// Offers from clients, waiting for an answer. Always first, because they expire if ignored.
-function OffersForYou() {
-  const { data: offers } = useMyOffers();
-  if (!offers || offers.length === 0) return null;
-  return (
-    <section className="mt-6 lg:mt-0 lg:mb-11">
-      <h2 className="text-[15px] font-bold lg:text-xl">Offers for you</h2>
-      <div className="mt-2 space-y-2 lg:mt-3.5">
-        {offers.map((o) => (
-          <Link key={o.id} to={`/offers/${o.id}`} className="flex items-center justify-between gap-3 rounded-[18px] bg-ink px-4 py-3.5 text-paper">
-            <span className="min-w-0">
-              <span className="block text-xs text-[#C9D6CF]">@{o.client} sent you an offer</span>
-              <span className="mt-0.5 block truncate font-semibold">{o.jobTitle}</span>
-            </span>
-            <span className="shrink-0 text-2xl font-extrabold leading-none font-stretch-[70%]">{formatPi(o.total)} Pi</span>
-          </Link>
-        ))}
-      </div>
-    </section>
   );
 }

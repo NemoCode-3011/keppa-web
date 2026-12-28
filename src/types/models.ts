@@ -16,7 +16,7 @@ export type Role = "freelancer" | "client";
 export interface WaitingItem {
   jobId: string;
   stageNumber: number;
-  action: "check" | "send"; // check = client reviews work, send = freelancer delivers
+  action: "check" | "send" | "fund"; // check = client reviews work, send = freelancer delivers, fund = client pays for the next milestone
   jobTitle: string;
   stageTitle: string; // what this part of the job is called, e.g. "Logo"
   otherPerson: string; // the client (for "send") or the freelancer (for "check")
@@ -45,9 +45,32 @@ export interface PassportSummary {
   verified: boolean; // only true if Pi's API confirms KYC
 }
 
+// A proposal the freelancer sent, and where it stands
+export interface MyProposal {
+  id: string;
+  jobId: string;
+  jobTitle: string;
+  total: string;
+  status: "sent" | "offer" | "hired" | "declined";
+}
+
+// A job the client posted that's still taking proposals.
+// Once someone is hired it leaves this list and shows up in "active" instead.
+export interface MyPost {
+  id: string;
+  title: string;
+  budget: string;
+  postedAt: string;
+  proposals: number;
+}
+
+// Home, for one mode. Working: your jobs and proposals. Hiring: your hires and posts.
 export interface Dashboard {
+  mode: "working" | "hiring";
   passport: PassportSummary;
-  held: string; // Pi held in active jobs, for this person
+  held: string; // Pi safe with Keppa in this person's running jobs
   waitingOnYou: WaitingItem[];
-  active: JobSummary[];
+  active: JobSummary[]; // your jobs (working) or your hires (hiring)
+  proposals: MyProposal[]; // working only
+  posts: MyPost[]; // hiring only
 }

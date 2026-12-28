@@ -1,53 +1,27 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
 import { startPayment } from "../lib/pi";
-import { delay, mockDashboard, mockEmptyDashboard } from "./mocks";
+import { delay, mockEmpty, mockHiring, mockWorking } from "./mocks";
 import type { Dashboard, Role } from "../types/models";
 
 const useMocks = import.meta.env.VITE_USE_MOCKS === "true";
 
-async function getDashboard(): Promise<Dashboard> {
+async function getDashboard(mode: Dashboard["mode"]): Promise<Dashboard> {
   if (useMocks) {
     await delay();
-    // VITE_MOCK_USER=new shows the first visit, anything else shows a regular user
-    return import.meta.env.VITE_MOCK_USER === "new" ? mockEmptyDashboard : mockDashboard;
+    // VITE_MOCK_USER=new shows a brand-new user, anything else a regular one
+    if (import.meta.env.VITE_MOCK_USER === "new") return mockEmpty(mode);
+    return mode === "hiring" ? mockHiring : mockWorking;
   }
-  return api<Dashboard>("/jobs");
+  return api<Dashboard>(`/me/dashboard?mode=${mode}`);
 }
 
-export function useDashboard() {
+// Home for one mode. Each mode is cached on its own, so switching back is instant.
+export function useDashboard(mode: Dashboard["mode"]) {
   return useQuery({
-    queryKey: ["dashboard"],
-    queryFn: getDashboard,
+    queryKey: ["dashboard", mode],
+    queryFn: () => getDashboard(mode),
     refetchInterval: 60_000, // keep the countdowns and statuses fresh
-  });
-}
-
-export interface NewJobInput {
-  title: string;
-  clientName: string;
-  stages: { title: string; amount: string; dueAt: string }[];
-}
-
-interface CreatedJob {
-  id: string;
-  shareSlug: string;
-}
-
-async function createJob(input: NewJobInput): Promise<CreatedJob> {
-  if (useMocks) {
-    await delay();
-    return { id: "job-new", shareSlug: "brand-kit" };
-  }
-  return api<CreatedJob>("/jobs", { method: "POST", body: input });
-}
-
-export function useCreateJob() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: createJob,
-    // The dashboard should show the new job next time it's opened
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["dashboard"] }),
   });
 }
 
