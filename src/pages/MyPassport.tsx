@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { SideNav, TabBar } from "../components/layout/TabBar";
 import { toast } from "sonner";
 import { useAskReview, useMyPassport } from "../api/passport";
-import { ClientRecord, OpenJobs, PassportHeader, StampPage } from "../components/passport/PassportView.tsx";
+import { OpenJobs, PassportHeader, StampPage } from "../components/passport/PassportView.tsx";
 import { useMyProfile, useSaveProfile } from "../api/profile";
 import { WorkSamples } from "../components/passport/WorkSamples";
 import { sharePassport } from "../lib/passport";
@@ -57,9 +57,6 @@ export default function MyPassport() {
           <PassportHeader passport={passport} />
           {passport.type === "client" ? (
             <>
-              <div className="mt-2.5">
-                <ClientRecord passport={passport} />
-              </div>
               <div className="mt-2.5">
                 <OpenJobs passport={passport} />
               </div>

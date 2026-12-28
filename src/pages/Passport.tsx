@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { usePublicPassport } from "../api/passport";
-import { ClientRecord, OpenJobs, PassportHeader, StampPage } from "../components/passport/PassportView.tsx";
+import { OpenJobs, PassportHeader, StampPage } from "../components/passport/PassportView.tsx";
 import { InviteSheet } from "../components/people/InviteSheet";
 import { WorkSamples } from "../components/passport/WorkSamples";
 import type { User } from "../types/models";
@@ -40,9 +40,6 @@ export default function Passport() {
 
         <div className="px-3">
           <PassportHeader passport={passport} />
-          <div className="mt-2.5">
-            <ClientRecord passport={passport} />
-          </div>
           {isClient && (
             <div className="mt-2.5">
               <OpenJobs passport={passport} />

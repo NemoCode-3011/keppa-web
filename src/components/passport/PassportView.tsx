@@ -36,7 +36,12 @@ export function PassportHeader({ passport }: { passport: PublicPassport }) {
         <span className="relative mt-4 inline-block rounded-full bg-lime px-2.5 py-1 text-xs font-bold text-ink">
           New on Keppa
         </span>
-      ) : !freelancer ? null : (
+      ) : !freelancer ? (
+        // A client's one number: jobs they paid for in full. No amounts, like the rest of the passport.
+        <div className="relative mt-4">
+          <Stat value={String(passport.clientPaidJobs)} label={`job${passport.clientPaidJobs === 1 ? "" : "s"} paid in full on Keppa`} />
+        </div>
+      ) : (
         <div className="relative mt-4 flex justify-between tabular-nums">
           <Stat value={String(passport.jobsCount)} label="paid jobs" />
           <Stat value={`${passport.onTimeRate}%`} label="on time" />
@@ -108,23 +113,6 @@ export function StampPage({ passport, intro }: { passport: PublicPassport; intro
     </section>
   );
 }
-// Their record as a client: how many jobs they've paid for in full. No amounts, like the rest of the passport.
-export function ClientRecord({ passport }: { passport: PublicPassport }) {
-  if (passport.clientPaidJobs === 0) return null;
-  return (
-    <section className="flex items-center justify-between rounded-[14px] bg-white p-4">
-      <div>
-        <p className="text-[11px] font-semibold tracking-[0.14em] text-[#6F7C75]">AS A CLIENT</p>
-        <p className="mt-1 text-[26px] font-black leading-none font-stretch-115%">
-          {passport.clientPaidJobs} job{passport.clientPaidJobs === 1 ? "" : "s"}
-        </p>
-        <p className="mt-1 text-xs text-[#4F5F57]">paid in full on Keppa</p>
-      </div>
-      <span className="rounded-full bg-[#E3EED8] px-2.5 py-1 text-xs font-semibold text-moss">✓ Pays</span>
-    </section>
-  );
-}
-
 // A client's open jobs, so a freelancer looking at them can go straight to one
 export function OpenJobs({ passport }: { passport: PublicPassport }) {
   if (passport.type !== "client") return null;
