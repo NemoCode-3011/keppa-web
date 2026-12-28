@@ -10,6 +10,7 @@ import { resetDemo, setCurrentUser } from "../api/mock/db";
 import { formatPi, timeAgo } from "../lib/format";
 import { EmptyPassportCard, PassportCard } from "../components/passport/PassportCard";
 import { recordLine } from "../lib/passport";
+import { RELEASE_AFTER_DAYS } from "../lib/rules";
 import { WaitingCard } from "../components/job/WaitingCard";
 import { JobRow } from "../components/job/JobRow";
 import { Logo } from "../components/ui/Logo";
@@ -127,7 +128,9 @@ function TopCard({ data, username }: { data: DashboardData; username: string }) 
       ) : (
         <p className="text-2xl font-extrabold">Nothing held yet</p>
       )}
-      <p className="mt-1 text-xs text-[#C9D6CF]">Only released when you approve the work.</p>
+      <p className="mt-1 text-xs text-[#C9D6CF]">
+        Paid out when you approve the work. No reply in {RELEASE_AFTER_DAYS} days? It's paid automatically.
+      </p>
       <Link to="/jobs/new" className="mt-3 flex h-11 items-center justify-center rounded-full bg-paper text-sm font-bold text-ink">
         Post a job
       </Link>
@@ -177,7 +180,7 @@ function Sections({ data }: { data: DashboardData }) {
         <p className="mt-1.5 text-[15px] leading-relaxed text-[#3F5148]">
           {working
             ? "Find a job you like and send a proposal. Jobs you're hired for show up here."
-            : "Post a job and pick someone from the proposals. It's free to post, and you only pay for work you approve."}
+            : `Post a job and pick someone from the proposals. It's free to post. You fund one milestone at a time, and Keppa holds each payment until you approve the work or ${RELEASE_AFTER_DAYS} days pass with no reply.`}
         </p>
         <Link
           to={working ? "/jobs" : "/jobs/new"}
@@ -324,7 +327,7 @@ function LaptopCover({ user, data, type }: { user: User; data?: DashboardData; t
             <p className="mt-3 text-[15px] text-paper/80">
               {type === "freelancer"
                 ? "When a client funds a milestone for you, it shows here."
-                : "When you fund a milestone, Keppa holds it here until you approve the work."}
+                : `When you fund a milestone, Keppa holds it here until you approve the work, or ${RELEASE_AFTER_DAYS} days pass with no reply.`}
             </p>
           </>
         )}
@@ -340,7 +343,9 @@ function LaptopCover({ user, data, type }: { user: User; data?: DashboardData; t
                 {recordLine(data.passport)} ›
               </Link>
             ) : (
-              <p className="mt-4 text-[15px] text-paper/80">Only released when you approve the work.</p>
+              <p className="mt-4 text-[15px] text-paper/80">
+                Paid out when you approve the work. No reply in {RELEASE_AFTER_DAYS} days? It's paid automatically.
+              </p>
             )}
           </>
         )}

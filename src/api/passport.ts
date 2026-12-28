@@ -34,9 +34,12 @@ export interface WorkSample {
   skill: Skill;
   link: string;
   contractId: string | null;
-  // Set by Keppa, never by the freelancer: the linked contract is theirs and finished.
-  // On the live app the backend also checks every milestone's Pi payment.
-  paidOnKeppa: boolean;
+  // Worked out by Keppa, never chosen by the freelancer: the sample points at a finished
+  // Keppa contract that belongs to them. On its own this is NOT proof of payment.
+  linkedJob: boolean;
+  // Only ever set by the backend, after it has checked the Pi transaction for every
+  // milestone of that contract. Mock data never sets it, the same as stamps' verifiedPayment.
+  paidOnKeppa?: boolean;
 }
 
 export const MAX_SAMPLES = 6;
@@ -51,7 +54,8 @@ export interface MyPassport extends PublicPassport {
 // ---- mock mode: passports from the demo users
 function toSample(s: DbSample, username: string): WorkSample {
   const c = s.contractId ? db().contracts.find((x) => x.id === s.contractId) : undefined;
-  return { ...s, paidOnKeppa: Boolean(c && c.freelancer === username && c.status === "done") };
+  // Demo records can link to a finished job, but nothing here checks a real Pi payment
+  return { ...s, linkedJob: Boolean(c && c.freelancer === username && c.status === "done") };
 }
 
 function publicFor(username: string): PublicPassport {
@@ -127,7 +131,7 @@ export function useAskReview() {
 }
 // ---------- Work samples: added, edited, removed and reordered on My passport ----------
 
-export type SampleInput = Omit<WorkSample, "id" | "paidOnKeppa">;
+export type SampleInput = Omit<WorkSample, "id" | "linkedJob" | "paidOnKeppa">;
 
 function mySamples() {
   const u = db().users[currentUser() ?? ""];

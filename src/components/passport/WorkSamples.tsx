@@ -16,7 +16,11 @@ type Props = {
 };
 
 // What a freelancer can do, shown below what Keppa can prove (stamps and reviews).
-// Samples linked to a finished Keppa job get a badge; everything else is "Shared by".
+// Three kinds, decided by Keppa, never by the freelancer:
+// - paid: the backend checked the Pi payments of the linked job ("✓ Paid on Keppa")
+// - linked: points at a finished Keppa job, payments not checked (only happens in the demo)
+// - shared: anything else ("Shared by @name")
+const kindOf = (s: WorkSample) => (s.paidOnKeppa ? "paid" : s.linkedJob ? "linked" : "shared");
 export function WorkSamples({ samples, owner, linkable }: Props) {
   const editable = Boolean(linkable);
   const [editing, setEditing] = useState<WorkSample | "new" | null>(null);
@@ -37,52 +41,71 @@ export function WorkSamples({ samples, owner, linkable }: Props) {
 
       {samples.length > 0 && (
         <ol className="mt-2 grid grid-cols-2 gap-2">
-          {samples.map((s, i) => (
-            <li key={s.id} className="flex flex-col">
-              <a
-                href={s.link}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`flex min-h-[150px] flex-1 flex-col rounded-[14px] p-3 ${s.paidOnKeppa ? "bg-ink text-paper" : "bg-white"}`}
-              >
-                <span className="text-[30px] font-extrabold leading-none font-stretch-[70%] tabular-nums">{String(i + 1).padStart(2, "0")}</span>
-                <span className={`mt-1 text-[11px] font-bold tracking-[0.1em] ${s.paidOnKeppa ? "text-lime" : "text-moss"}`}>{s.skill.toUpperCase()}</span>
-                <span className="mt-1.5 text-[13px] font-bold leading-snug">{s.title}</span>
-                {s.about && <span className={`text-[11px] ${s.paidOnKeppa ? "text-[#C9D6CF]" : "text-[#4F5F57]"}`}>{s.about}</span>}
-                <span className="mt-auto pt-2">
-                  {s.paidOnKeppa ? (
-                    <span className="inline-block whitespace-nowrap rounded-full bg-lime px-2 py-0.5 text-[10px] font-bold text-ink">
-                      ✓ Paid on Keppa{demo ? " (demo)" : ""}
-                    </span>
-                  ) : (
-                    <span className="block text-[10px] text-[#6F7C75]">Shared by @{owner}</span>
-                  )}
-                  {/* Where the link goes, before anyone taps it */}
-                  <span className={`mt-1 flex items-center gap-1 text-[11px] underline ${s.paidOnKeppa ? "text-paper/80" : "text-ink"}`}>
-                    {linkHost(s.link)} <ExternalLink size={11} aria-hidden />
+          {samples.map((s, i) => {
+            const kind = kindOf(s);
+            const dark = kind !== "shared";
+            return (
+              <li key={s.id} className="flex flex-col">
+                <a
+                  href={s.link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`flex min-h-[150px] flex-1 flex-col rounded-[14px] p-3 ${dark ? "bg-ink text-paper" : "bg-white"}`}
+                >
+                  <span className="text-[30px] font-extrabold leading-none font-stretch-[70%] tabular-nums">
+                    {String(i + 1).padStart(2, "0")}
                   </span>
-                </span>
-              </a>
-              {editable && (
-                <div className="mt-1 flex justify-end gap-1">
-                  <IconButton label="Move up" disabled={i === 0 || move.isPending} onClick={() => move.mutate({ id: s.id, by: -1 })}>
-                    <ArrowUp size={14} />
-                  </IconButton>
-                  <IconButton label="Move down" disabled={i === samples.length - 1 || move.isPending} onClick={() => move.mutate({ id: s.id, by: 1 })}>
-                    <ArrowDown size={14} />
-                  </IconButton>
-                  <IconButton label={`Edit ${s.title}`} onClick={() => setEditing(s)}>
-                    <Pencil size={14} />
-                  </IconButton>
-                </div>
-              )}
-            </li>
-          ))}
+                  <span className={`mt-1 text-[11px] font-bold tracking-[0.1em] ${dark ? "text-lime" : "text-moss"}`}>
+                    {s.skill.toUpperCase()}
+                  </span>
+                  <span className="mt-1.5 text-[13px] font-bold leading-snug">{s.title}</span>
+                  {s.about && <span className={`text-[11px] ${dark ? "text-[#C9D6CF]" : "text-[#4F5F57]"}`}>{s.about}</span>}
+                  <span className="mt-auto pt-2">
+                    {kind === "paid" ? (
+                      <span className="inline-block whitespace-nowrap rounded-full bg-lime px-2 py-0.5 text-[10px] font-bold text-ink">
+                        ✓ Paid on Keppa
+                      </span>
+                    ) : kind === "linked" ? (
+                      // No tick: nothing has checked a payment
+                      <span className="inline-block whitespace-nowrap rounded-full border border-lime/60 px-2 py-0.5 text-[10px] font-bold text-lime">
+                        {demo ? "Demo · finished Keppa job" : "Finished Keppa job"}
+                      </span>
+                    ) : (
+                      <span className="block text-[10px] text-[#6F7C75]">Shared by @{owner}</span>
+                    )}
+                    {/* Where the link goes, before anyone taps it */}
+                    <span className={`mt-1 flex items-center gap-1 text-[11px] underline ${dark ? "text-paper/80" : "text-ink"}`}>
+                      {linkHost(s.link)} <ExternalLink size={11} aria-hidden />
+                    </span>
+                  </span>
+                </a>
+                {editable && (
+                  <div className="mt-1 flex justify-end gap-1">
+                    <IconButton label="Move up" disabled={i === 0 || move.isPending} onClick={() => move.mutate({ id: s.id, by: -1 })}>
+                      <ArrowUp size={14} />
+                    </IconButton>
+                    <IconButton
+                      label="Move down"
+                      disabled={i === samples.length - 1 || move.isPending}
+                      onClick={() => move.mutate({ id: s.id, by: 1 })}
+                    >
+                      <ArrowDown size={14} />
+                    </IconButton>
+                    <IconButton label={`Edit ${s.title}`} onClick={() => setEditing(s)}>
+                      <Pencil size={14} />
+                    </IconButton>
+                  </div>
+                )}
+              </li>
+            );
+          })}
         </ol>
       )}
 
       <p className="mt-2 text-xs text-[#4F5F57]">
-        "Paid on Keppa" samples link to a finished job on Keppa. Others are shared by {editable ? "you" : `@${owner}`} and aren't checked by Keppa.
+        {demo
+          ? `Demo samples, not real payments. On the live app, "Paid on Keppa" means Keppa checked the Pi payments for that job. Others are shared by ${editable ? "you" : `@${owner}`}.`
+          : `"Paid on Keppa" means Keppa checked the Pi payments for that job. Others are shared by ${editable ? "you" : `@${owner}`} and aren't checked by Keppa.`}
       </p>
 
       {editable && samples.length < MAX_SAMPLES && (
@@ -102,7 +125,17 @@ export function WorkSamples({ samples, owner, linkable }: Props) {
   );
 }
 
-function IconButton({ label, disabled, onClick, children }: { label: string; disabled?: boolean; onClick: () => void; children: ReactNode }) {
+function IconButton({
+  label,
+  disabled,
+  onClick,
+  children,
+}: {
+  label: string;
+  disabled?: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
   return (
     <button
       type="button"
@@ -117,7 +150,15 @@ function IconButton({ label, disabled, onClick, children }: { label: string; dis
 }
 
 // Add or edit one sample
-function SampleSheet({ sample, linkable, onClose }: { sample: WorkSample | null; linkable: { id: string; title: string }[]; onClose: () => void }) {
+function SampleSheet({
+  sample,
+  linkable,
+  onClose,
+}: {
+  sample: WorkSample | null;
+  linkable: { id: string; title: string }[];
+  onClose: () => void;
+}) {
   const save = useSaveSample();
   const remove = useDeleteSample();
   const [title, setTitle] = useState(sample?.title ?? "");
@@ -146,7 +187,13 @@ function SampleSheet({ sample, linkable, onClose }: { sample: WorkSample | null;
       </label>
       <label className="mt-3 block">
         <span className="text-sm text-[#4F5F57]">One line about it (optional)</span>
-        <input value={about} onChange={(e) => setAbout(e.target.value)} maxLength={80} placeholder="Logo, colours and menu" className={field} />
+        <input
+          value={about}
+          onChange={(e) => setAbout(e.target.value)}
+          maxLength={80}
+          placeholder="Logo, colours and menu"
+          className={field}
+        />
       </label>
       <label className="mt-3 block">
         <span className="text-sm text-[#4F5F57]">Skill</span>
@@ -158,7 +205,14 @@ function SampleSheet({ sample, linkable, onClose }: { sample: WorkSample | null;
       </label>
       <label className="mt-3 block">
         <span className="text-sm text-[#4F5F57]">Link to the work</span>
-        <input type="url" inputMode="url" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://www.behance.net/…" className={field} />
+        <input
+          type="url"
+          inputMode="url"
+          value={link}
+          onChange={(e) => setLink(e.target.value)}
+          placeholder="https://www.behance.net/…"
+          className={field}
+        />
       </label>
       {linkable.length > 0 && (
         <label className="mt-3 block">
@@ -171,7 +225,7 @@ function SampleSheet({ sample, linkable, onClose }: { sample: WorkSample | null;
               </option>
             ))}
           </select>
-          <span className="mt-1 block text-xs text-[#6F7C75]">Keppa checks the job before showing "Paid on Keppa".</span>
+          <span className="mt-1 block text-xs text-[#6F7C75]">Keppa checks the job's Pi payments before showing "Paid on Keppa".</span>
         </label>
       )}
 

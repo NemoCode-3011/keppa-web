@@ -2,10 +2,11 @@ import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { usePublicPassport } from "../api/passport";
-import { OpenJobs, PassportHeader, StampPage } from "../components/passport/PassportView.tsx";
+import { OpenJobs, PassportHeader, Reviews, StampPage } from "../components/passport/PassportView.tsx";
 import { InviteSheet } from "../components/people/InviteSheet";
 import { WorkSamples } from "../components/passport/WorkSamples";
 import type { User } from "../types/models";
+import { RELEASE_AFTER_DAYS } from "../lib/rules";
 import { Logo } from "../components/ui/Logo";
 
 // The passport anyone can open from a shared link. Proof only: no amounts, no job details.
@@ -61,21 +62,7 @@ export default function Passport() {
           )}
         </div>
 
-        {passport.reviews.length > 0 && (
-          <section className="mt-5 px-4">
-            <h2 className="text-[15px] font-bold">Reviews</h2>
-            <div className="mt-2 space-y-3">
-              {passport.reviews.map((v, i) => (
-                <p key={i} className="text-sm leading-relaxed">
-                  "{v.text}"{" "}
-                  <span className="text-[#4F5F57]">
-                    · {v.from}, paid for {v.jobsPaid} {v.jobsPaid === 1 ? "job" : "jobs"}
-                  </span>
-                </p>
-              ))}
-            </div>
-          </section>
-        )}
+        <Reviews passport={passport} />
 
         {/* Portfolio last: what they can do, after what Keppa can prove */}
         <WorkSamples samples={passport.samples} owner={name} />
@@ -97,7 +84,8 @@ export default function Passport() {
         {!canInvite && !isClient && viewer?.username !== name && (
           <div className="mx-3 mt-6 rounded-card bg-ink p-4 text-paper">
             <p className="text-sm leading-relaxed">
-              Want to hire {name}? Post your job on Keppa and {name} can send a proposal. You only pay for work you approve.
+              Want to hire {name}? Post your job on Keppa and {name} can send a proposal. Keppa holds each payment until you approve the work or{" "}
+            {RELEASE_AFTER_DAYS} days pass with no reply.
             </p>
             <Link to="/jobs/new" className="mt-3 flex h-11 items-center justify-center rounded-full bg-paper text-sm font-bold text-ink">
               Post a job

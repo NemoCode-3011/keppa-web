@@ -267,11 +267,12 @@ export function PassportCover() {
                 </em>
               </h1>
               <p className="rise mt-2 text-sm leading-relaxed text-paper/70 [animation-delay:1.2s]">
-                {/* Short on the phone; the laptop has room for the price, scope and milestones part */}
-                Find work or hire on Pi. Keppa holds each payment until it's approved or settled.
+                {/* The same promise as the laptop welcome, word for word */}
+                Find work or hire on Pi. Agree the price, scope and milestones. Keppa holds the payment for each milestone until it's
+                approved or settled.
               </p>
 
-              <div className="rise mt-6 [animation-delay:1.4s]">
+              <div className="rise mt-5 [animation-delay:1.4s]">
                 {inPi ? (
                   <button
                     onClick={handleSignIn}

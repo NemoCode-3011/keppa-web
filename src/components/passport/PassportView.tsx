@@ -136,3 +136,23 @@ export function OpenJobs({ passport }: { passport: PublicPassport }) {
     </section>
   );
 }
+
+// Short reviews from clients of finished Keppa jobs. Shared by the public passport and your own.
+export function Reviews({ passport }: { passport: PublicPassport }) {
+  if (passport.reviews.length === 0) return null;
+  return (
+    <section className="mt-5 px-4">
+      <h2 className="text-[15px] font-bold">Reviews</h2>
+      <div className="mt-2 space-y-3">
+        {passport.reviews.map((v, i) => (
+          <p key={i} className="text-sm leading-relaxed">
+            "{v.text}"{" "}
+            <span className="text-[#4F5F57]">
+              · {v.from}, paid for {v.jobsPaid} {v.jobsPaid === 1 ? "job" : "jobs"}
+            </span>
+          </p>
+        ))}
+      </div>
+    </section>
+  );
+}

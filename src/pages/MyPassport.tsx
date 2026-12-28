@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { SideNav, TabBar } from "../components/layout/TabBar";
 import { toast } from "sonner";
 import { useAskReview, useMyPassport } from "../api/passport";
-import { OpenJobs, PassportHeader, StampPage } from "../components/passport/PassportView.tsx";
+import { OpenJobs, PassportHeader, Reviews, StampPage } from "../components/passport/PassportView.tsx";
 import { useMyProfile, useSaveProfile } from "../api/profile";
 import { WorkSamples } from "../components/passport/WorkSamples";
 import { sharePassport } from "../lib/passport";
@@ -76,6 +76,8 @@ export default function MyPassport() {
           )}
         </div>
 
+        {/* Same order as the public passport: stamps, then reviews, then work samples */}
+        {passport.type !== "client" && <Reviews passport={passport} />}
         {passport.type !== "client" && <WorkSamples samples={passport.samples} owner={user.username} linkable={passport.linkable} />}
 
         <div className="mt-4">
