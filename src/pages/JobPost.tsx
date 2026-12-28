@@ -44,7 +44,7 @@ export default function JobPost() {
   const action = <Action job={job} signedIn={Boolean(user)} onApply={() => setApplying(true)} />;
 
   return (
-    <div className="min-h-dvh bg-paper pb-32 text-ink lg:grid lg:grid-cols-[420px_1fr] lg:pb-0">
+    <div className="min-h-dvh bg-paper pb-32 text-ink lg:grid lg:grid-cols-[420px_minmax(0,1fr)] lg:pb-0">
       <header className="rounded-b-3xl bg-ink px-4 pb-5 pt-4 text-paper lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:rounded-none lg:px-10 lg:py-10">
         <Link to="/jobs" className="inline-flex items-center gap-1.5 text-[13px] text-[#C9D6CF]">
           <ArrowLeft size={15} aria-hidden /> Jobs

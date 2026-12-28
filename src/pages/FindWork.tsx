@@ -37,13 +37,15 @@ export default function FindWork() {
   }
 
   return (
-    <div className="min-h-dvh bg-paper text-ink lg:grid lg:grid-cols-[420px_1fr]">
+    <div className="min-h-dvh bg-paper text-ink lg:grid lg:grid-cols-[420px_minmax(0,1fr)]">
       <header className="rounded-b-3xl bg-ink px-4 pb-[18px] pt-[22px] text-paper lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:rounded-none lg:px-10 lg:py-10">
-        <div className="mb-8 hidden items-center justify-between lg:flex">
-          <Link to="/home" aria-label="Keppa home">
+        <div className="mb-8 hidden lg:block">
+          <Link to="/home" aria-label="Keppa home" className="inline-block">
             <Logo size={36} tone="paper" />
           </Link>
-          <SideNav />
+          <div className="mt-5">
+            <SideNav />
+          </div>
         </div>
 
         <h1 className="text-[46px] font-extrabold uppercase leading-[0.88] font-stretch-[62%] lg:text-[88px]">
