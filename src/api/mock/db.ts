@@ -26,7 +26,7 @@ export interface DbUser {
   onTimeRate: number;
   clientPaidJobs: number;
   stamps: { paidAt: string; onTime: boolean }[];
-  vouches: { from: string; jobsPaid: number; text: string }[];
+  reviews: { from: string; jobsPaid: number; text: string }[];
   finished: { id: string; title: string; otherPerson: string; total: string }[];
 }
 
@@ -107,7 +107,7 @@ export interface Db {
 
 export const DB_KEY = "keppa-demo-v1";
 const USER_KEY = "keppa-demo-user";
-const VERSION = 2; // bump when the starting story changes, so old demo data is replaced
+const VERSION = 3; // bump when the starting story changes, so old demo data is replaced (3: vouches became reviews)
 
 let cache: Db | null = null;
 
@@ -201,7 +201,7 @@ const pi = (n: number) => n.toFixed(7);
 function person(username: string, type: AccountType | null, monthsAgo: number, extra: Partial<DbUser> = {}): DbUser {
   return {
     username, type, since: days(-30 * monthsAgo), skills: [], otherSkill: "", verified: false,
-    jobsPaid: 0, onTimeRate: 0, clientPaidJobs: 0, stamps: [], vouches: [], finished: [], ...extra,
+    jobsPaid: 0, onTimeRate: 0, clientPaidJobs: 0, stamps: [], reviews: [], finished: [], ...extra,
   };
 }
 
@@ -215,7 +215,7 @@ function seed(): Db {
   const users: Record<string, DbUser> = {
     tunde: person("tunde", "freelancer", 2, {
       skills: ["Design"], verified: true, jobsPaid: 23, onTimeRate: 96, stamps: tundeStamps,
-      vouches: [
+      reviews: [
         { from: "Kemi", jobsPaid: 4, text: "Fast, clear, and sent every milestone on time." },
         { from: "Musa", jobsPaid: 2, text: "Would hire again." },
       ],

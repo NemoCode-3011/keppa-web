@@ -6,7 +6,7 @@ const sinceText = (iso: string) => new Date(iso).toLocaleDateString("en", { mont
 const TILT = [-10, 8, -4, 12, -8, 5];
 
 // The green passport header with the three numbers. Shared by "my passport" and the public one.
-export function PassportHeader({ passport, vouchLabel }: { passport: PublicPassport; vouchLabel: string }) {
+export function PassportHeader({ passport }: { passport: PublicPassport }) {
   const isNew = passport.jobsCount === 0 && passport.clientPaidJobs === 0;
   const freelancer = passport.jobsCount > 0;
 
@@ -33,7 +33,7 @@ export function PassportHeader({ passport, vouchLabel }: { passport: PublicPassp
         <div className="relative mt-4 flex justify-between tabular-nums">
           <Stat value={String(passport.jobsCount)} label="paid jobs" />
           <Stat value={`${passport.onTimeRate}%`} label="on time" />
-          <Stat value={String(passport.vouches.length)} label={vouchLabel} />
+          <Stat value={String(passport.reviews.length)} label={passport.reviews.length === 1 ? "review" : "reviews"} />
         </div>
       )}
     </section>

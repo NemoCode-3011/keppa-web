@@ -11,7 +11,7 @@ const useMocks = import.meta.env.VITE_USE_MOCKS === "true";
 // ---- mock mode: Home, worked out from the demo records for whoever is signed in
 const sumAmounts = (stages: JobStage[], statuses: StageStatus[]) =>
   (stages.filter((s) => statuses.includes(s.status)).reduce((n, s) => n + Math.round(Number(s.amount) * 100), 0) / 100).toFixed(7);
-const HELD: StageStatus[] = ["in_progress", "delivered", "flagged", "refund_requested"];
+const HELD: StageStatus[] = ["in_progress", "delivered", "changes_requested", "flagged", "refund_requested"];
 const currentStage = (c: DbContract) => c.stages.find((s) => s.status !== "paid" && s.status !== "refunded");
 
 function summary(c: DbContract, me: string): JobSummary {
@@ -39,7 +39,7 @@ function mockDashboard(): Dashboard {
     const action =
       type === "client"
         ? s.status === "awaiting_payment" ? "fund" : s.status === "delivered" ? "check" : null
-        : s.status === "in_progress" || s.status === "flagged" ? "send" : null;
+        : s.status === "in_progress" || s.status === "flagged" || s.status === "changes_requested" ? "send" : null;
     if (!action) continue;
     waitingOnYou.push({
       jobId: c.id, stageNumber: s.number, action, jobTitle: c.title, stageTitle: s.title,
@@ -55,7 +55,7 @@ function mockDashboard(): Dashboard {
     type,
     passport: {
       view: type, count: type === "client" ? user?.clientPaidJobs ?? 0 : user?.jobsPaid ?? 0,
-      onTimeRate: user?.onTimeRate ?? 0, trustCount: user?.vouches.length ?? 0, verified: user?.verified ?? false,
+      onTimeRate: user?.onTimeRate ?? 0, trustCount: user?.reviews.length ?? 0, verified: user?.verified ?? false,
     },
     held: (mine.reduce((n, c) => n + Math.round(Number(sumAmounts(c.stages, HELD)) * 100), 0) / 100).toFixed(7),
     waitingOnYou,
@@ -98,28 +98,32 @@ export function useDashboard() {
 // ---------------------------------------------------------------
 
 // awaiting_payment: agreed, but the client hasn't funded it yet, so work shouldn't start
-// flagged: the client paused the payment. refund_requested: they've asked for the money back.
+// changes_requested: the client wants something fixed. The 3-day timer stops until the fixed version comes in.
+// flagged: someone raised a dispute. Shown as "In dispute"; Keppa reviews it after 7 days.
+// refund_requested: inside a dispute, the client has asked for the money back.
 export type StageStatus =
   | "upcoming"
   | "awaiting_payment"
   | "in_progress"
   | "delivered"
+  | "changes_requested"
   | "paid"
   | "flagged"
   | "refund_requested"
   | "refunded";
 export type JobAction =
   | "fund"
-  | "deliver" // also used to send a fixed version after a pause
+  | "deliver" // also used to send a fixed version
   | "approve"
-  | "flag" // pause the payment
-  | "release" // the client lets a paused payment go to the freelancer
+  | "request_changes" // the normal back-and-forth: stops the timer, no Keppa involved
+  | "dispute" // the serious one: either side, Keppa reviews after 7 days
+  | "release" // the client lets a disputed payment go to the freelancer
   | "request_refund"
   | "accept_refund"
   | "decline_refund" // hands it to Keppa to review
   | "nudge"
   | "cancel"
-  | "vouch";
+  | "review";
 
 export interface JobStage {
   id: string; // the milestone's own id, sent with its Pi payment
@@ -131,13 +135,26 @@ export interface JobStage {
   status: StageStatus;
   deliverables?: string; // what was agreed for this payment, from the accepted offer
   note?: string; // what the freelancer said they delivered
-  holdReason?: string; // the client's words when they paused it
+  link?: string; // where the work is (Drive, Figma…), sent with the delivery. Keppa uses it in a dispute.
+  changeRequest?: string; // what the client asked to be changed
+  changeRound?: number; // how many times changes were asked for on this milestone
+  holdReason?: string; // the dispute details, in the words of whoever raised it
+  disputeReason?: DisputeReason;
+  disputedBy?: Role;
   reviewAt?: string; // when Keppa steps in if the two haven't sorted it out
   inReview?: boolean; // the freelancer declined a refund, so Keppa is looking at it
   deliveredAt?: string;
   releaseAt?: string; // when it pays out by itself if the client doesn't reply
   paidAt?: string;
 }
+
+export const DISPUTE_REASONS = {
+  not_sent: "Work wasn't sent",
+  not_agreed: "Not what we agreed",
+  no_reply: "They stopped replying",
+  other: "Something else",
+} as const;
+export type DisputeReason = keyof typeof DISPUTE_REASONS;
 
 export interface JobDetail {
   id: string;
@@ -174,6 +191,7 @@ function withActions(job: JobDetail, reviewed: boolean): JobDetail {
   if (job.role === "freelancer") {
     if (current?.status === "in_progress") actions.push("deliver");
     if (current?.status === "awaiting_payment") actions.push("nudge");
+    if (current?.status === "changes_requested") actions.push("deliver", "dispute");
     if (current?.status === "flagged") actions.push("deliver", "accept_refund");
     if (current?.status === "refund_requested" && !current.inReview) actions.push("accept_refund", "decline_refund");
     if (current?.status === "delivered") actions.push("nudge");
@@ -185,9 +203,11 @@ function withActions(job: JobDetail, reviewed: boolean): JobDetail {
   } else if (current?.status === "refund_requested") {
     actions.push("release");
   } else if (current?.status === "delivered") {
-    actions.push("approve", "flag");
+    actions.push("approve", "request_changes", "dispute");
+  } else if (current?.status === "changes_requested") {
+    actions.push("approve", "dispute"); // the client can still approve without waiting for changes
   } else if (job.status === "done" && !reviewed) {
-    actions.push("vouch");
+    actions.push("review");
   }
   return { ...job, allowedActions: actions };
 }
@@ -199,15 +219,22 @@ function moveOn(c: DbContract) {
   else if (c.stages.every((s) => s.status === "paid" || s.status === "refunded")) c.status = "done";
 }
 
-async function mockAction(jobId: string, stageNumber: number, action: JobAction, note?: string) {
+type ActionBody = { note?: string; link?: string; reason?: DisputeReason };
+
+async function mockAction(jobId: string, stageNumber: number, action: JobAction, body: ActionBody = {}) {
+  const { note, link, reason } = body;
   await delay(600);
   const c = db().contracts.find((x) => x.id === jobId);
   if (!c) throw new Error("not_found");
   const members: [string, string] = [c.client, c.freelancer];
-  const link = { kind: "contract" as const, id: c.id };
-  const say = (text: string, kind: "fund" | "pay" | "pause" | "refund") => addEvent(members, c.title, link, text, kind);
+  const chat = { kind: "contract" as const, id: c.id };
+  const say = (text: string, kind: "fund" | "pay" | "pause" | "refund") => addEvent(members, c.title, chat, text, kind);
 
-  if (action === "vouch") c.reviewed = true;
+  if (action === "review" && note) {
+    c.reviewed = true;
+    const data = db();
+    data.users[c.freelancer]?.reviews.unshift({ from: named(c.client), jobsPaid: data.users[c.client]?.clientPaidJobs ?? 0, text: note });
+  }
   if (action === "cancel") c.status = "cancelled";
   const stage = c.stages.find((s) => s.number === stageNumber);
   if (stage) {
@@ -216,15 +243,26 @@ async function mockAction(jobId: string, stageNumber: number, action: JobAction,
       stage.status = "in_progress";
       say(`Milestone ${stage.number} funded · ${amount}`, "fund");
     }
-    if (action === "deliver") Object.assign(stage, { status: "delivered", note, deliveredAt: days(0), releaseAt: days(3), holdReason: undefined });
+    if (action === "deliver") {
+      // A new version ends any change request or dispute, and the client gets a fresh 3 days
+      Object.assign(stage, {
+        status: "delivered", note, link, deliveredAt: days(0), releaseAt: days(3),
+        holdReason: undefined, disputeReason: undefined, disputedBy: undefined, reviewAt: undefined, inReview: undefined,
+      });
+    }
+    if (action === "request_changes") {
+      Object.assign(stage, { status: "changes_requested", changeRequest: note, changeRound: (stage.changeRound ?? 0) + 1, releaseAt: undefined });
+      say(`${named(c.client)} asked for changes on milestone ${stage.number}`, "pause");
+    }
     if (action === "approve" || action === "release") {
       Object.assign(stage, { status: "paid", paidAt: days(0) });
       say(`${named(c.client)} paid ${named(c.freelancer)} ${amount} for milestone ${stage.number}`, "pay");
       moveOn(c);
     }
-    if (action === "flag") {
-      Object.assign(stage, { status: "flagged", holdReason: note, reviewAt: days(7) });
-      say(`${named(c.client)} paused milestone ${stage.number}`, "pause");
+    if (action === "dispute") {
+      const by: Role = currentUser() === c.freelancer ? "freelancer" : "client";
+      Object.assign(stage, { status: "flagged", holdReason: note, disputeReason: reason, disputedBy: by, reviewAt: days(7), releaseAt: undefined });
+      say(`${named(by === "client" ? c.client : c.freelancer)} raised a dispute on milestone ${stage.number}`, "pause");
     }
     if (action === "request_refund") stage.status = "refund_requested";
     if (action === "decline_refund") stage.inReview = true;
@@ -252,18 +290,18 @@ export function useJob(id: string) {
   return useQuery({ queryKey: ["job", id], queryFn: () => getJob(id), enabled: Boolean(id), refetchInterval: useMocks ? 3000 : 30_000 });
 }
 
-type ActionInput = { stage: number; action: JobAction; note?: string };
+type ActionInput = { stage: number; action: JobAction } & ActionBody;
 
 // One mutation for every button on the job page. After it, the job and dashboard refresh.
 export function useJobAction(jobId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ stage, action, note }: ActionInput) => {
-      if (useMocks) return mockAction(jobId, stage, action, note);
+    mutationFn: async ({ stage, action, ...body }: ActionInput) => {
+      if (useMocks) return mockAction(jobId, stage, action, body);
       // Job-wide actions go to /jobs/:id/..., the rest to one part of the job
-      const jobWide = action === "nudge" || action === "cancel" || action === "vouch";
+      const jobWide = action === "nudge" || action === "cancel" || action === "review";
       const path = jobWide ? `/jobs/${jobId}/${action}` : `/jobs/${jobId}/stages/${stage}/${action}`;
-      return api(path, { method: "POST", body: note ? { note } : {} });
+      return api(path, { method: "POST", body });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["job", jobId] });

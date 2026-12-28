@@ -39,7 +39,7 @@ export default function Passport() {
         <div className="px-3">
           <PassportHeader
             passport={passport}
-            vouchLabel={`vouch for ${name}`}
+           
           />
           <div className="mt-2.5">
             <ClientRecord passport={passport} />
@@ -60,13 +60,13 @@ export default function Passport() {
           )}
         </div>
 
-        {passport.vouches.length > 0 && (
+        {passport.reviews.length > 0 && (
           <section className="mt-5 px-4">
             <h2 className="text-[15px] font-bold">
-              People who vouch for {name}
+              Reviews
             </h2>
             <div className="mt-2 space-y-3">
-              {passport.vouches.map((v, i) => (
+              {passport.reviews.map((v, i) => (
                 <p key={i} className="text-sm leading-relaxed">
                   "{v.text}"{" "}
                   <span className="text-[#4F5F57]">

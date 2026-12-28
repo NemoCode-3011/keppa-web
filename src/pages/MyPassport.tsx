@@ -3,7 +3,7 @@ import { Link, useLocation } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { SideNav, TabBar } from "../components/layout/TabBar";
 import { toast } from "sonner";
-import { useAskVouch, useMyPassport } from "../api/passport";
+import { useAskReview, useMyPassport } from "../api/passport";
 import { ClientRecord, PassportHeader, StampPage } from "../components/passport/PassportView.tsx";
 import { sharePassport } from "../lib/passport";
 import { formatPi } from "../lib/format";
@@ -12,7 +12,7 @@ import type { User } from "../types/models";
 export default function MyPassport() {
   const user = useQueryClient().getQueryData<User>(["me"]);
   const { data: passport, isPending, error, refetch } = useMyPassport();
-  const askVouch = useAskVouch();
+  const askReview = useAskReview();
   const { hash } = useLocation();
 
   // "Finished jobs" in the avatar menu links to #finished, so scroll there once the page has loaded
@@ -64,7 +64,7 @@ export default function MyPassport() {
         </header>
 
         <div className="px-3">
-          <PassportHeader passport={passport} vouchLabel="vouch for you" />
+          <PassportHeader passport={passport} />
           <div className="mt-2.5">
             <ClientRecord passport={passport} />
           </div>
@@ -88,31 +88,31 @@ export default function MyPassport() {
             See what clients see <span aria-hidden="true">›</span>
           </Link>
 
-          {/* Vouches only grow if we ask, so we prompt right after a finished job */}
-          {passport.askVouch && (
+          {/* Reviews only grow if we ask, so we prompt right after a finished job */}
+          {passport.askReview && (
             <div className="border-b border-[#D9D2C3] px-4 py-3.5">
               <p className="font-semibold">
-                Ask {passport.askVouch.client} for a vouch
+                Ask {passport.askReview.client} for a review
               </p>
               <p className="mt-0.5 text-[13px] text-[#4F5F57]">
-                You just finished {passport.askVouch.jobTitle} for{" "}
-                {passport.askVouch.client}.
+                You just finished {passport.askReview.jobTitle} for{" "}
+                {passport.askReview.client}.
               </p>
               <button
                 type="button"
-                disabled={askVouch.isPending}
+                disabled={askReview.isPending}
                 onClick={() =>
-                  askVouch.mutate(passport.askVouch!.jobId, {
+                  askReview.mutate(passport.askReview!.jobId, {
                     onSuccess: () =>
                       toast(
-                        `We asked ${passport.askVouch!.client} for a vouch`,
+                        `We asked ${passport.askReview!.client} for a review`,
                       ),
                     onError: (e) => toast(e.message),
                   })
                 }
                 className="mt-2.5 h-11 w-full rounded-btn border-[1.5px] border-ink text-sm font-bold active:scale-[0.98] disabled:opacity-70"
               >
-                {askVouch.isPending ? "Asking…" : "Ask for a vouch"}
+                {askReview.isPending ? "Asking…" : "Ask for a review"}
               </button>
             </div>
           )}

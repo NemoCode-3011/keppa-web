@@ -1,21 +1,22 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
-import { useJob, useJobAction, type JobAction, type JobDetail, type JobStage, type StageStatus } from "../api/jobs";
+import { DISPUTE_REASONS, useJob, useJobAction, type JobAction, type JobDetail, type JobStage, type StageStatus } from "../api/jobs";
 import { formatPi, timeLeft } from "../lib/format";
 import { RELEASE_AFTER_DAYS, REVIEW_AFTER_DAYS } from "../lib/rules";
 import { DeliverSheet } from "../components/job/DeliverSheet";
 import { ApproveSheet } from "../components/job/ApproveSheet";
-import { FlagSheet } from "../components/job/FlagSheet";
+import { RequestChangesSheet } from "../components/job/RequestChangesSheet";
+import { DisputeSheet } from "../components/job/DisputeSheet";
 import { MoreSheet } from "../components/job/MoreSheet";
-import { VouchSheet } from "../components/job/VouchSheet";
+import { ReviewSheet } from "../components/job/ReviewSheet";
 import { FundSheet } from "../components/job/FundSheet";
 import { ConfirmSheet } from "../components/job/ConfirmSheet";
 import { MessageButton } from "../components/messages/MessageButton";
 
-type OpenSheet = "fund" | "deliver" | "approve" | "flag" | "release" | "request_refund" | "accept_refund" | "decline_refund" | "more" | "vouch" | null;
+type OpenSheet = "fund" | "deliver" | "approve" | "request_changes" | "dispute" | "release" | "request_refund" | "accept_refund" | "decline_refund" | "more" | "review" | null;
 
 // "Logo" becomes "the logo" inside a sentence
 const inSentence = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
@@ -27,18 +28,23 @@ const STATUS: Record<StageStatus, { label: string; pill: string }> = {
   awaiting_payment: { label: "Waiting for payment", pill: "bg-[#FBEFD5] text-[#7A5410]" },
   in_progress: { label: "In progress", pill: "bg-[#E3EED8] text-moss" },
   delivered: { label: "Waiting for review", pill: "bg-ink text-lime" },
-  flagged: { label: "Paused", pill: "bg-[#F6DEDA] text-fail" },
+  changes_requested: { label: "Changes requested", pill: "bg-[#E9E6DC] text-ink" },
+  flagged: { label: "In dispute", pill: "bg-[#F6DEDA] text-fail" },
   refund_requested: { label: "Refund requested", pill: "bg-[#F6DEDA] text-fail" },
   paid: { label: "Paid", pill: "bg-lime text-ink" },
   refunded: { label: "Refunded", pill: "bg-[#E9E6DC] text-[#4F5F57]" },
   upcoming: { label: "Later", pill: "bg-[#E9E6DC] text-[#4F5F57]" },
 };
 
-// The bold line for paused milestones: who did what
+// The bold line for disputed milestones: who did what
 function pausedLead(stage: JobStage, job: JobDetail): string | null {
   const other = job.otherPerson;
   const freelancer = job.role === "freelancer";
-  if (stage.status === "flagged") return freelancer ? `${other} paused this payment.` : "You paused this payment.";
+  if (stage.status === "flagged") {
+    const mine = stage.disputedBy ? stage.disputedBy === job.role : !freelancer;
+    const why = stage.disputeReason ? `: ${DISPUTE_REASONS[stage.disputeReason].toLowerCase()}` : ".";
+    return `${mine ? "You" : other} raised a dispute${why}`;
+  }
   if (stage.status === "refund_requested") return freelancer ? `${other} asked for a refund.` : "You asked for a refund.";
   return null;
 }
@@ -47,6 +53,7 @@ function pausedLead(stage: JobStage, job: JobDetail): string | null {
 function cornerNote(stage: JobStage): string {
   if ((stage.status === "flagged" || stage.status === "refund_requested") && stage.reviewAt && !stage.inReview)
     return `${timeLeft(stage.reviewAt)} to sort it`;
+  if (stage.status === "changes_requested") return "Timer stopped";
   return `Due ${showDate(stage.dueAt)}`;
 }
 
@@ -67,11 +74,15 @@ function currentLine(stage: JobStage, job: JobDetail): string {
     case "delivered":
       return freelancer
         ? `Sent. No reply in ${timeLeft(stage.releaseAt ?? stage.dueAt)}? You get paid anyway.`
-        : `${other} sent ${work}. Happy with it? If you don't reply in ${timeLeft(stage.releaseAt ?? stage.dueAt)}, ${other} gets paid automatically.`;
+        : `${other} sent ${work}. Approve it, or request changes. If you don't reply in ${timeLeft(stage.releaseAt ?? stage.dueAt)}, ${other} gets paid automatically.`;
+    case "changes_requested":
+      return freelancer
+        ? `The ${formatPi(stage.amount)} Pi is still held by Keppa. Send the fixed version and ${other} gets ${RELEASE_AFTER_DAYS} days to review it.`
+        : `${other} is making the changes. When the fixed version comes in, you get ${RELEASE_AFTER_DAYS} days to review it.`;
     case "flagged":
       return freelancer
-        ? `The ${formatPi(stage.amount)} Pi is still held by Keppa. Send a fixed version, or refund ${other}.`
-        : `${other} can fix it and send a new version. If you can't agree in ${REVIEW_AFTER_DAYS} days, Keppa will review it.`;
+        ? `The ${formatPi(stage.amount)} Pi is still held by Keppa. Send a fixed version, or refund ${other}. If you can't agree in ${REVIEW_AFTER_DAYS} days, Keppa will review it.`
+        : `${other} can send a fixed version. If you can't agree in ${REVIEW_AFTER_DAYS} days, Keppa will review it.`;
     case "refund_requested":
       if (stage.inReview) return "Keppa is reviewing this. We'll tell you both what we decide.";
       return freelancer
@@ -139,10 +150,10 @@ export default function Job() {
   const can = (a: JobAction) => job.allowedActions.includes(a);
 
   // Run an action, close the sheet, and say what happened in a short toast
-  function run(kind: JobAction, done: string, note?: string) {
-    if (!current && kind !== "cancel" && kind !== "vouch") return;
+  function run(kind: JobAction, done: string, body: Omit<Parameters<typeof action.mutate>[0], "stage" | "action"> = {}) {
+    if (!current && kind !== "cancel" && kind !== "review") return;
     action.mutate(
-      { stage: current?.number ?? 0, action: kind, note },
+      { stage: current?.number ?? 0, action: kind, ...body },
       {
         onSuccess: () => {
           setSheet(null);
@@ -168,7 +179,9 @@ export default function Job() {
       )}
       {can("deliver") && current && (
         <button type="button" onClick={() => setSheet("deliver")} className={primary}>
-          {current.status === "flagged" ? "Send a fixed version" : `Send the ${inSentence(current.title)} to ${other}`}
+          {current.status === "flagged" || current.status === "changes_requested"
+            ? "Send the fixed version"
+            : `Send the ${inSentence(current.title)} to ${other}`}
         </button>
       )}
       {can("release") && current && (
@@ -199,13 +212,22 @@ export default function Job() {
         </>
       )}
       {can("approve") && current && (
-        <button type="button" onClick={() => setSheet("approve")} className={primary}>
-          Pay {other} {formatPi(current.amount)} Pi
+        <button
+          type="button"
+          onClick={() => setSheet("approve")}
+          className={current.status === "changes_requested" ? secondary : primary}
+        >
+          Approve and pay {formatPi(current.amount)} Pi
         </button>
       )}
-      {can("flag") && (
-        <button type="button" onClick={() => setSheet("flag")} className="mt-1 h-11 w-full text-sm underline">
-          Pause payment
+      {can("request_changes") && (
+        <button type="button" onClick={() => setSheet("request_changes")} className={secondary}>
+          Request changes
+        </button>
+      )}
+      {can("dispute") && (
+        <button type="button" onClick={() => setSheet("dispute")} className="mt-1 h-11 w-full text-sm text-[#4F5F57] underline">
+          Raise a dispute
         </button>
       )}
       {isFreelancer && (can("nudge") || can("cancel")) && (
@@ -213,10 +235,10 @@ export default function Job() {
           More options
         </button>
       )}
-      {/* Finished jobs: the client can vouch once, which helps the freelancer win the next client */}
-      {can("vouch") && (
-        <button type="button" onClick={() => setSheet("vouch")} className={primary}>
-          Vouch for {other}
+      {/* Finished jobs: the client can leave one review, which helps the freelancer win the next client */}
+      {can("review") && (
+        <button type="button" onClick={() => setSheet("review")} className={primary}>
+          Leave a review for {other}
         </button>
       )}
     </>
@@ -256,10 +278,22 @@ export default function Job() {
             {current.deliverables && <p className="mt-1.5 text-xs text-[#6F7C75]">Agreed: {current.deliverables}</p>}
             {pausedLead(current, job) && <p className="mt-2.5 text-sm font-bold">{pausedLead(current, job)}</p>}
 
-            {/* The client's reason for pausing, in their own words */}
+            {/* What the client asked to change, in their words */}
+            {current.changeRequest && current.status === "changes_requested" && (
+              <div className="mt-2.5 rounded-xl bg-[#F6F4EE] p-3">
+                <p className="text-xs text-[#4F5F57]">
+                  {isFreelancer ? `${other}'s request` : "Your request"} · round {current.changeRound ?? 1}
+                </p>
+                <p className="mt-1 text-sm leading-relaxed">"{current.changeRequest}"</p>
+              </div>
+            )}
+
+            {/* The dispute details, in the words of whoever raised it */}
             {current.holdReason && (current.status === "flagged" || current.status === "refund_requested") && (
               <div className="mt-2.5 rounded-xl bg-[#F6F4EE] p-3">
-                <p className="text-xs font-bold">{isFreelancer ? `${other}'s reason` : "Your reason"}</p>
+                <p className="text-xs font-bold">
+                  {(current.disputedBy ? current.disputedBy === job.role : !isFreelancer) ? "What you said" : `What ${other} said`}
+                </p>
                 <p className="mt-1 text-sm leading-relaxed">"{current.holdReason}"</p>
               </div>
             )}
@@ -273,6 +307,16 @@ export default function Job() {
                   {isFreelancer ? "Your note" : `${other}'s note`} · {showDate(current.deliveredAt)}
                 </p>
                 <p className="mt-1 text-sm leading-relaxed">"{current.note}"</p>
+                {current.link && (
+                  <a
+                    href={current.link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-2 inline-flex items-center gap-1 text-sm font-semibold underline"
+                  >
+                    Open the work <ExternalLink size={13} aria-hidden />
+                  </a>
+                )}
               </div>
             )}
           </section>
@@ -303,7 +347,7 @@ export default function Job() {
           {job.status === "done" && (
             <Link
               to="/home"
-              className={`flex h-12 items-center justify-center rounded-full font-semibold ${can("vouch") ? "mt-1 text-sm underline" : "bg-ink text-paper"}`}
+              className={`flex h-12 items-center justify-center rounded-full font-semibold ${can("review") ? "mt-1 text-sm underline" : "bg-ink text-paper"}`}
             >
               Back to Home
             </Link>
@@ -320,7 +364,7 @@ export default function Job() {
             stage={current}
             client={other}
             pending={action.isPending}
-            onSend={(note) => run("deliver", `Sent to ${other}`, note)}
+            onSend={(note, link) => run("deliver", `Sent to ${other}`, { note, link })}
           />
           <ApproveSheet
             open={sheet === "approve"}
@@ -330,13 +374,19 @@ export default function Job() {
             pending={action.isPending}
             onConfirm={() => run("approve", `${formatPi(current.amount)} Pi paid to ${other}`)}
           />
-          <FlagSheet
-            open={sheet === "flag"}
+          <RequestChangesSheet
+            open={sheet === "request_changes"}
             onClose={() => setSheet(null)}
-            stage={current}
             freelancer={other}
             pending={action.isPending}
-            onFlag={(reason) => run("flag", `Payment paused. We've told ${other} what to fix.`, reason)}
+            onSend={(note) => run("request_changes", `Sent. ${other} will fix it.`, { note })}
+          />
+          <DisputeSheet
+            open={sheet === "dispute"}
+            onClose={() => setSheet(null)}
+            other={other}
+            pending={action.isPending}
+            onSend={(reason, note) => run("dispute", `Dispute raised. We've told ${other}.`, { reason, note })}
           />
           <ConfirmSheet
             open={sheet === "release"}
@@ -376,12 +426,12 @@ export default function Job() {
           />
         </>
       )}
-      <VouchSheet
-        open={sheet === "vouch"}
+      <ReviewSheet
+        open={sheet === "review"}
         onClose={() => setSheet(null)}
         freelancer={other}
         pending={action.isPending}
-        onSend={(text) => run("vouch", `Thanks! It's on ${other}'s passport now.`, text)}
+        onSend={(note) => run("review", `Thanks! It's on ${other}'s passport now.`, { note })}
       />
       <MoreSheet
         open={sheet === "more"}

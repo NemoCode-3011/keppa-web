@@ -9,15 +9,15 @@ type Props = {
   onSend: (text: string) => void;
 };
 
-// The client writes one short line about the freelancer. It shows on their public passport.
-export function VouchSheet({ open, onClose, freelancer, pending, onSend }: Props) {
+// The client leaves a short review of the freelancer, once per job. It shows on their public passport.
+export function ReviewSheet({ open, onClose, freelancer, pending, onSend }: Props) {
   const [text, setText] = useState("");
   const [tried, setTried] = useState(false);
   const empty = text.trim().length === 0;
 
   return (
-    <Sheet open={open} onClose={onClose} title={`How was working with ${freelancer}?`}>
-      <p className="text-sm text-[#4F5F57]">One short line. It shows on {freelancer}'s passport with your name.</p>
+    <Sheet open={open} onClose={onClose} title={`Leave a review for ${freelancer}`}>
+      <p className="text-sm text-[#4F5F57]">How was working with {freelancer}? One short line. It shows on their passport with your name.</p>
       <textarea
         value={text}
         onChange={(e) => setText(e.target.value)}
@@ -41,7 +41,7 @@ export function VouchSheet({ open, onClose, freelancer, pending, onSend }: Props
         }}
         className="mt-3 h-12 w-full rounded-btn bg-ink font-semibold text-paper active:scale-[0.98] disabled:opacity-70"
       >
-        {pending ? "Sending…" : "Send vouch"}
+        {pending ? "Sending…" : "Post review"}
       </button>
     </Sheet>
   );

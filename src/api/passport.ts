@@ -17,13 +17,13 @@ export interface PublicPassport {
   // after it has checked the milestone's Pi transaction. Mock data never sets it.
   stamps: { paidAt: string; onTime: boolean; verifiedPayment?: boolean }[];
   demo?: boolean; // true in mock mode: these are sample records, not real history
-  vouches: { from: string; jobsPaid: number; text: string }[];
+  reviews: { from: string; jobsPaid: number; text: string }[];
 }
 
-// Your own view adds your finished jobs (with amounts) and who you could ask for a vouch
+// Your own view adds your finished jobs (with amounts) and who you could ask for a review
 export interface MyPassport extends PublicPassport {
   finishedJobs: { id: string; title: string; otherPerson: string; total: string }[];
-  askVouch: { jobId: string; jobTitle: string; client: string } | null;
+  askReview: { jobId: string; jobTitle: string; client: string } | null;
 }
 
 // ---- mock mode: passports from the demo users
@@ -32,7 +32,7 @@ function publicFor(username: string): PublicPassport {
   if (!u) throw new Error("not_found");
   return {
     username, since: u.since, verified: u.verified, jobsCount: u.jobsPaid, onTimeRate: u.onTimeRate,
-    clientPaidJobs: u.clientPaidJobs, stamps: u.stamps, vouches: u.vouches, demo: true,
+    clientPaidJobs: u.clientPaidJobs, stamps: u.stamps, reviews: u.reviews, demo: true,
   };
 }
 // Review requests already sent in this session
@@ -69,7 +69,7 @@ export function useMyPassport() {
         return {
           ...publicFor(me),
           finishedJobs: [...done, ...(data.users[me]?.finished ?? [])],
-          askVouch: toAsk && !asked.has(toAsk.id) ? { jobId: toAsk.id, jobTitle: toAsk.title, client: named(toAsk.client) } : null,
+          askReview: toAsk && !asked.has(toAsk.id) ? { jobId: toAsk.id, jobTitle: toAsk.title, client: named(toAsk.client) } : null,
         };
       }
       return api<MyPassport>("/me/passport");
@@ -78,7 +78,7 @@ export function useMyPassport() {
 }
 
 // Sends the client a request to write one short line about the job
-export function useAskVouch() {
+export function useAskReview() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (jobId: string) => {
@@ -88,7 +88,7 @@ export function useAskVouch() {
         save();
         return;
       }
-      return api(`/jobs/${jobId}/vouch-request`, { method: "POST" });
+      return api(`/jobs/${jobId}/review-request`, { method: "POST" });
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["my-passport"] }),
   });
