@@ -13,10 +13,10 @@ export function JobRow({ job }: { job: JobSummary }) {
       <div className="min-w-0">
         <p className="truncate text-[15px] font-bold">{job.title}</p>
         <p className="mt-0.5 text-[13px] text-[#4F5F57]">
-          {who} · {job.stagesPaid} of {job.stagesTotal} parts paid
+          {who} · {job.stagesPaid} of {job.stagesTotal} milestones paid
         </p>
       </div>
-      <span className="flex shrink-0 gap-1" aria-label={`${job.stagesPaid} of ${job.stagesTotal} parts paid`}>
+      <span className="flex shrink-0 gap-1" aria-label={`${job.stagesPaid} of ${job.stagesTotal} milestones paid`}>
         {Array.from({ length: job.stagesTotal }, (_, i) => (
           <span
             key={i}

@@ -1,98 +1,106 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { ChevronLeft } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
-import { useJob, useJobAction, type JobAction, type JobDetail, type JobStage } from "../api/jobs";
+import { useJob, useJobAction, type JobAction, type JobDetail, type JobStage, type StageStatus } from "../api/jobs";
 import { formatPi, timeLeft } from "../lib/format";
+import { RELEASE_AFTER_DAYS } from "../lib/rules";
 import { DeliverSheet } from "../components/job/DeliverSheet";
 import { ApproveSheet } from "../components/job/ApproveSheet";
 import { FlagSheet } from "../components/job/FlagSheet";
 import { MoreSheet } from "../components/job/MoreSheet";
 import { VouchSheet } from "../components/job/VouchSheet";
+import { FundSheet } from "../components/job/FundSheet";
 
-type OpenSheet = "deliver" | "approve" | "flag" | "more" | "vouch" | null;
+type OpenSheet = "fund" | "deliver" | "approve" | "flag" | "more" | "vouch" | null;
 
 // "Logo" becomes "the logo" inside a sentence
 const inSentence = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
-const showDate = (iso?: string) =>
-  iso ? new Date(iso).toLocaleDateString("en", { weekday: "short", day: "numeric", month: "short" }) : "";
+const showDate = (iso?: string) => (iso ? new Date(iso).toLocaleDateString("en", { day: "numeric", month: "short" }) : "");
 
-// The one line under each stage, in plain words, worded for whoever is looking
-function stageLine(stage: JobStage, job: JobDetail): string {
+// One plain label per status. Amber is kept for "needs paying", so it stands out from everything else.
+const STATUS: Record<StageStatus, { label: string; pill: string }> = {
+  awaiting_payment: { label: "Waiting for payment", pill: "bg-[#FBEFD5] text-[#7A5410]" },
+  in_progress: { label: "In progress", pill: "bg-[#E3EED8] text-moss" },
+  delivered: { label: "Waiting for review", pill: "bg-ink text-lime" },
+  flagged: { label: "On hold", pill: "bg-[#F6DEDA] text-fail" },
+  paid: { label: "Paid", pill: "bg-lime text-ink" },
+  refunded: { label: "Refunded", pill: "bg-[#E9E6DC] text-[#4F5F57]" },
+  upcoming: { label: "Later", pill: "bg-[#E9E6DC] text-[#4F5F57]" },
+};
+
+// What's happening with the current milestone, in plain words, for whoever is looking
+function currentLine(stage: JobStage, job: JobDetail): string {
   const other = job.otherPerson;
-  const isFreelancer = job.role === "freelancer";
+  const work = `the ${inSentence(stage.title)}`;
+  const freelancer = job.role === "freelancer";
   switch (stage.status) {
-    case "paid":
-      return `Paid ${showDate(stage.paidAt)}`;
-    case "delivered":
-      return isFreelancer ? `Sent · waiting for ${other}` : `${other} sent it · take a look`;
-    case "flagged":
-      return "Something's wrong · payment on hold";
-    case "refunded":
-      return `Money went back to ${isFreelancer ? other : "you"}`;
+    case "awaiting_payment":
+      return freelancer
+        ? `Waiting for ${other} to fund this milestone. Don't start yet. We'll tell you when the money is in.`
+        : `${other} starts once you fund this milestone.`;
     case "in_progress":
-      return `Working on it · due ${showDate(stage.dueAt)}`;
+      return freelancer
+        ? `The money is in. When you send ${work}, ${other} has ${RELEASE_AFTER_DAYS} days to take a look. No reply? You get paid anyway.`
+        : `${other} is working on ${work}. We'll tell you when it's sent.`;
+    case "delivered":
+      return freelancer
+        ? `Sent. No reply in ${timeLeft(stage.releaseAt ?? stage.dueAt)}? You get paid anyway.`
+        : `${other} sent ${work}. Happy with it? If you don't reply in ${timeLeft(stage.releaseAt ?? stage.dueAt)}, ${other} gets paid automatically.`;
+    case "flagged":
+      return freelancer
+        ? `On hold. You won't get paid for this milestone until you and ${other} sort it out.`
+        : `On hold. ${other} won't get paid for this milestone until you both sort it out.`;
     default:
-      return `Due ${showDate(stage.dueAt)}`;
+      return "";
   }
 }
 
-function StageRow({ stage, job, current }: { stage: JobStage; job: JobDetail; current: boolean }) {
+function MilestoneRow({ stage }: { stage: JobStage }) {
   const paid = stage.status === "paid";
   const later = stage.status === "upcoming";
-
+  const { label } = STATUS[stage.status];
   return (
-    <div
-      className={`flex items-start justify-between gap-3 border-b-[1.5px] border-dashed border-[#D3CCBC] py-3 last:border-b-0 ${
-        current ? "-mx-2 rounded-card border-[1.5px] border-solid border-ink! bg-white px-2" : ""
-      }`}
-    >
-      <div className="flex gap-2.5">
+    <li className="flex items-center justify-between gap-3 border-b border-[#EEEAE0] px-3 py-3 text-[13px] last:border-0">
+      <span className={`flex min-w-0 items-center gap-2.5 ${later ? "text-[#6F7C75]" : ""}`}>
         <span
-          className={`mt-px flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold tabular-nums ${
-            paid ? "bg-ink text-paper" : "border-[1.5px] border-ink"
-          } ${later ? "border-[#8A968F] text-[#8A968F]" : ""}`}
+          className={`flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
+            paid ? "bg-ink text-paper" : later ? "border-[1.5px] border-[#B9B2A2]" : "border-[1.5px] border-ink"
+          }`}
         >
           {stage.number}
         </span>
-        <div>
-          <p className={`text-[15px] font-bold ${later ? "text-[#6F7C75]" : ""}`}>{stage.title}</p>
-          <p
-            className={`mt-0.5 text-xs ${
-              stage.status === "flagged" ? "text-fail" : later ? "text-[#7C8882]" : "text-[#4F5F57]"
-            } ${stage.status === "delivered" && job.role === "client" ? "font-semibold text-ink!" : ""}`}
-          >
-            {stageLine(stage, job)}
-          </p>
-        </div>
-      </div>
-      <div className="text-right">
-        <p className={`text-sm font-bold tabular-nums ${later ? "text-[#6F7C75]" : ""}`}>{formatPi(stage.amount)} Pi</p>
-        {paid && (
-          <span
-            key={stage.paidAt}
-            className="stamp-land mt-1 inline-block rounded-stamp border-2 border-ink bg-lime px-1.5 py-px text-[10px] font-black tracking-widest"
-          >
+        <span className="truncate">{stage.title}</span>
+      </span>
+      <span className="flex shrink-0 items-center gap-2">
+        <b className="text-ink">{formatPi(stage.amount)} Pi</b>
+        {paid ? (
+          <span key={stage.paidAt} className="stamp-land rounded-stamp border-2 border-ink bg-lime px-1.5 py-px text-[10px] font-black tracking-widest">
             PAID
           </span>
+        ) : (
+          <span className="text-[#6F7C75]">· {label}</span>
         )}
-      </div>
-    </div>
+      </span>
+    </li>
   );
 }
 
+// A job that's been agreed: the milestones, and the one thing to do next
 export default function Job() {
   const { id = "" } = useParams();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { data: job, isPending, error, refetch } = useJob(id);
   const action = useJobAction(id);
   const [sheet, setSheet] = useState<OpenSheet>(null);
 
-  if (isPending) return <p className="min-h-dvh bg-[#E9E6DC] pt-24 text-center text-[#4F5F57]">Opening the job…</p>;
+  if (isPending) return <p className="min-h-dvh bg-paper pt-24 text-center text-[#4F5F57]">Opening the job…</p>;
   if (error || !job) {
     return (
-      <div className="min-h-dvh bg-[#E9E6DC] px-6 pt-24 text-center text-ink">
+      <div className="min-h-dvh bg-paper px-6 pt-24 text-center text-ink">
         <p className="text-lg font-bold">We couldn't open this job.</p>
         <button type="button" onClick={() => refetch()} className="mt-3 h-11 underline">
           Try again
@@ -122,104 +130,116 @@ export default function Job() {
     );
   }
 
-  const summary = isFreelancer
-    ? `${formatPi(job.paidOut)} of ${formatPi(job.total)} Pi paid to you · ${formatPi(job.held)} Pi safe with Keppa`
-    : `${formatPi(job.paidOut)} of ${formatPi(job.total)} Pi paid · ${formatPi(job.held)} Pi safe with Keppa`;
+  function funded() {
+    queryClient.invalidateQueries({ queryKey: ["job", id] });
+    queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+  }
 
-  // The plain-words line above the button: what happens next, and the 3-day timer when it matters
-  let hint = "";
-  if (job.status === "done") hint = "Every stage is paid. This job is finished.";
-  else if (current?.status === "in_progress" && isFreelancer)
-    hint = `When you send it, ${other} has 3 days to take a look. No reply? You get paid anyway.`;
-  else if (current?.status === "in_progress") hint = `${other} is working on the ${inSentence(current.title)}. We'll tell you when it's sent.`;
-  else if (current?.status === "delivered" && current.releaseAt)
-    hint = isFreelancer
-      ? `No reply in ${timeLeft(current.releaseAt)}? You get paid anyway.`
-      : `Happy with it? If you don't reply in ${timeLeft(current.releaseAt)}, ${other} gets paid automatically.`;
-  else if (current?.status === "flagged")
-    hint = isFreelancer ? `You won't get paid for this part until you and ${other} sort it out.` : `${other} won't get paid for this part until you both sort it out.`;
+  const actions = (
+    <>
+      {can("fund") && current && (
+        <button type="button" onClick={() => setSheet("fund")} className={primary}>
+          Fund milestone {current.number}
+        </button>
+      )}
+      {can("deliver") && current && (
+        <button type="button" onClick={() => setSheet("deliver")} className={primary}>
+          Send the {inSentence(current.title)} to {other}
+        </button>
+      )}
+      {can("approve") && current && (
+        <button type="button" onClick={() => setSheet("approve")} className={primary}>
+          Pay {other} {formatPi(current.amount)} Pi
+        </button>
+      )}
+      {can("flag") && (
+        <button type="button" onClick={() => setSheet("flag")} className="mt-1 h-11 w-full text-sm underline">
+          Something's wrong
+        </button>
+      )}
+      {isFreelancer && (can("nudge") || can("cancel")) && (
+        <button type="button" onClick={() => setSheet("more")} className="mt-1 h-11 w-full text-sm underline">
+          More options
+        </button>
+      )}
+      {/* Finished jobs: the client can vouch once, which helps the freelancer win the next client */}
+      {can("vouch") && (
+        <button type="button" onClick={() => setSheet("vouch")} className={primary}>
+          Vouch for {other}
+        </button>
+      )}
+    </>
+  );
 
   return (
-    <div className="min-h-dvh bg-[#E9E6DC] pb-48 text-ink">
-      <div className="mx-auto max-w-md">
-        <header className="px-2 pt-3">
-          <Link to="/home" className="flex h-11 w-11 items-center justify-center" aria-label="Back to dashboard">
-            <ChevronLeft size={24} strokeWidth={1.75} />
-          </Link>
-        </header>
+    <div className="min-h-dvh bg-paper pb-44 text-ink lg:grid lg:grid-cols-[420px_1fr] lg:pb-0">
+      <header className="rounded-b-3xl bg-ink px-4 pb-5 pt-4 text-paper lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:rounded-none lg:px-10 lg:py-10">
+        <Link to="/home" className="inline-flex items-center gap-1.5 text-[13px] text-[#C9D6CF]">
+          <ArrowLeft size={15} aria-hidden /> Home
+        </Link>
+        <p className="mt-3.5 text-[13px] text-[#C9D6CF] lg:mt-auto">{isFreelancer ? `For @${other.toLowerCase()}` : `With @${other.toLowerCase()}`}</p>
+        <h1 className="mt-1.5 text-[38px] font-extrabold uppercase leading-[0.92] font-stretch-[62%] lg:text-[60px]">{job.title}</h1>
+        <dl className="mt-4 grid grid-cols-3 gap-2">
+          <Figure label="Total" value={job.total} />
+          <Figure label="Safe with Keppa" value={job.held} lime />
+          <Figure label={isFreelancer ? "Paid to you" : "Paid out"} value={job.paidOut} />
+        </dl>
+      </header>
 
-        <div className="px-5 pb-3">
-          <p className="text-sm text-[#4F5F57]">{isFreelancer ? `For ${other}` : `You hired ${other}`}</p>
-          <h1 className="mt-0.5 text-[24px] font-extrabold leading-tight font-stretch-110%">{job.title}</h1>
-          <p className="mt-1 text-[13px] text-[#4F5F57] tabular-nums">{summary}</p>
-        </div>
+      <main className="mx-auto w-full max-w-md px-3.5 pt-4 lg:mx-0 lg:max-w-2xl lg:px-16 lg:pt-20">
+        {current ? (
+          <section className="rounded-[18px] bg-white p-3.5 ring-2 ring-ink">
+            <div className="flex items-center justify-between gap-3">
+              <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${STATUS[current.status].pill}`}>
+                {STATUS[current.status].label}
+              </span>
+              <span className="text-xs text-[#6F7C75]">Due {showDate(current.dueAt)}</span>
+            </div>
+            <div className="mt-2.5 flex items-end justify-between gap-3">
+              <div>
+                <p className="text-xs text-[#6F7C75]">Milestone {current.number}</p>
+                <p className="text-lg font-bold">{current.title}</p>
+              </div>
+              <p className="text-[26px] font-extrabold leading-none font-stretch-[70%]">{formatPi(current.amount)} Pi</p>
+            </div>
+            <p className="mt-2.5 text-[13px] leading-relaxed text-[#3F5148]">{currentLine(current, job)}</p>
 
-        <div className="px-3.5">
-          <div className="receipt-paper bg-paper px-4 pb-6 pt-2">
-            {job.stages.map((s) => (
-              <StageRow key={s.number} stage={s} job={job} current={s.number === current?.number} />
-            ))}
-          </div>
-        </div>
-
-        {/* The freelancer's delivery note, so the client knows what to check */}
-        {current?.note && (current.status === "delivered" || current.status === "flagged") && (
-          <div className="mx-3.5 mt-3 rounded-card border border-line bg-white p-3.5">
-            <p className="text-xs text-[#4F5F57]">
-              {isFreelancer ? "Your note" : `${other}'s note`} · {showDate(current.deliveredAt)}
-            </p>
-            <p className="mt-1 text-sm leading-relaxed">"{current.note}"</p>
-          </div>
+            {/* The freelancer's delivery note, so the client knows what to check */}
+            {current.note && (current.status === "delivered" || current.status === "flagged") && (
+              <div className="mt-3 rounded-xl bg-[#F6F4EE] p-3">
+                <p className="text-xs text-[#4F5F57]">
+                  {isFreelancer ? "Your note" : `${other}'s note`} · {showDate(current.deliveredAt)}
+                </p>
+                <p className="mt-1 text-sm leading-relaxed">"{current.note}"</p>
+              </div>
+            )}
+          </section>
+        ) : (
+          <section className="rounded-[18px] bg-white p-4">
+            <p className="font-bold">Every milestone is paid.</p>
+            <p className="mt-1 text-sm text-[#3F5148]">This job is finished.</p>
+          </section>
         )}
-      </div>
 
-      <footer className="fixed inset-x-0 bottom-0 border-t border-line bg-[#E9E6DC]">
-        <div className="mx-auto max-w-md px-4 pb-4 pt-3">
-          {hint && <p className="mb-2.5 text-center text-xs leading-snug text-[#4F5F57]">{hint}</p>}
+        <h2 className="mt-5 text-[13px] font-bold">All milestones</h2>
+        <ol className="mt-2 overflow-hidden rounded-[14px] bg-white">
+          {job.stages.map((s) => (
+            <MilestoneRow key={s.number} stage={s} />
+          ))}
+        </ol>
 
-          {can("deliver") && current && (
-            <button type="button" onClick={() => setSheet("deliver")} className="h-12 w-full rounded-btn bg-ink font-semibold text-paper active:scale-[0.98]">
-              Send the {inSentence(current.title)} to {other}
-            </button>
-          )}
+        <div className="mt-8 hidden pb-12 lg:block">{actions}</div>
+      </main>
 
-          {can("approve") && current && (
-            <button type="button" onClick={() => setSheet("approve")} className="h-12 w-full rounded-btn bg-ink font-semibold text-paper active:scale-[0.98]">
-              Pay {other} {formatPi(current.amount)} Pi
-            </button>
-          )}
-
-          {can("flag") && (
-            <button type="button" onClick={() => setSheet("flag")} className="mt-1 h-11 w-full text-sm underline">
-              Something's wrong
-            </button>
-          )}
-
-          {isFreelancer && (can("nudge") || can("cancel")) && (
-            <button type="button" onClick={() => setSheet("more")} className="mt-1 h-11 w-full text-sm underline">
-              More options
-            </button>
-          )}
-
-          {/* Finished jobs: the client can vouch once, which helps the freelancer win the next client */}
-          {can("vouch") && (
-            <button
-              type="button"
-              onClick={() => setSheet("vouch")}
-              className="h-12 w-full rounded-btn bg-ink font-semibold text-paper active:scale-[0.98]"
-            >
-              Vouch for {other}
-            </button>
-          )}
-
+      <footer className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-paper lg:hidden">
+        <div className="mx-auto max-w-md px-4 pb-[max(14px,env(safe-area-inset-bottom))] pt-3">
+          {actions}
           {job.status === "done" && (
             <Link
               to="/home"
-              className={`flex h-12 items-center justify-center rounded-btn font-semibold ${
-                can("vouch") ? "mt-1 text-sm underline" : "bg-ink text-paper"
-              }`}
+              className={`flex h-12 items-center justify-center rounded-full font-semibold ${can("vouch") ? "mt-1 text-sm underline" : "bg-ink text-paper"}`}
             >
-              Back to dashboard
+              Back to Home
             </Link>
           )}
         </div>
@@ -227,6 +247,7 @@ export default function Job() {
 
       {current && (
         <>
+          <FundSheet open={sheet === "fund"} onClose={() => setSheet(null)} job={job} stage={current} onFunded={funded} />
           <DeliverSheet
             open={sheet === "deliver"}
             onClose={() => setSheet(null)}
@@ -268,6 +289,17 @@ export default function Job() {
         pending={action.isPending}
         onAction={(a) => run(a, a === "nudge" ? `We reminded ${other}` : "Job cancelled")}
       />
+    </div>
+  );
+}
+
+const primary = "h-12 w-full rounded-full bg-ink font-semibold text-paper active:scale-[0.98]";
+
+function Figure({ label, value, lime = false }: { label: string; value: string; lime?: boolean }) {
+  return (
+    <div>
+      <dt className="text-[11px] text-[#A9BDB3]">{label}</dt>
+      <dd className={`text-[22px] font-extrabold font-stretch-[70%] lg:text-[28px] ${lime ? "text-lime" : ""}`}>{formatPi(value)} Pi</dd>
     </div>
   );
 }

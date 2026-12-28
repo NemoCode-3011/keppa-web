@@ -23,7 +23,7 @@ export function VouchSheet({ open, onClose, freelancer, pending, onSend }: Props
         onChange={(e) => setText(e.target.value)}
         maxLength={140}
         rows={3}
-        placeholder="Fast, clear, and sent every part on time."
+        placeholder="Fast, clear, and sent every milestone on time."
         className={`mt-3 w-full rounded-btn border bg-white p-3 text-base outline-none focus:border-2 focus:border-ink focus:ring-[3px] focus:ring-lime/60 ${
           tried && empty ? "border-2 border-fail" : "border-line"
         }`}
