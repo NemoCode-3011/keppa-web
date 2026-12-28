@@ -1,12 +1,12 @@
 import { NavLink } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { Briefcase, House, IdCard } from "lucide-react";
+import { Briefcase, House, IdCard, MessageCircle } from "lucide-react";
 import type { User } from "../../types/models";
 
-// Messages joins this list once its page exists, so no tab ever leads to Not Found
 const TABS = [
   { to: "/home", label: "Home", Icon: House },
   { to: "/jobs", label: "Jobs", Icon: Briefcase },
+  { to: "/messages", label: "Messages", Icon: MessageCircle },
   { to: "/me", label: "Passport", Icon: IdCard },
 ];
 
@@ -29,7 +29,7 @@ export function TabBar() {
           to={to}
           end
           className={({ isActive }) =>
-            `flex flex-col items-center gap-0.5 rounded-2xl px-4 py-1 text-[11px] ${
+            `flex flex-col items-center gap-0.5 rounded-2xl px-3 py-1 text-[11px] ${
               isActive ? "bg-lime font-semibold text-ink" : "text-[#A9BDB3]"
             }`
           }
@@ -47,14 +47,14 @@ export function SideNav({ tone = "dark" }: { tone?: "dark" | "light" }) {
   if (!useSignedIn()) return null;
   const idle = tone === "dark" ? "text-[#C9D6CF] hover:bg-white/10" : "text-ink hover:bg-ink/5";
   return (
-    <nav aria-label="Main" className="flex flex-wrap gap-1.5">
+    <nav aria-label="Main" className="flex gap-1">
       {TABS.map(({ to, label }) => (
         <NavLink
           key={to}
           to={to}
           end
           className={({ isActive }) =>
-            `rounded-full px-3.5 py-1.5 text-sm ${isActive ? "bg-lime font-semibold text-ink" : idle}`
+            `whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] ${isActive ? "bg-lime font-semibold text-ink" : idle}`
           }
         >
           {label}

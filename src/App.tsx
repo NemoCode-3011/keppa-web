@@ -14,6 +14,8 @@ import JobPost from "./pages/JobPost";
 import Proposals from "./pages/Proposals";
 import ProposalView from "./pages/ProposalView";
 import Offer from "./pages/Offer";
+import Messages from "./pages/Messages";
+import Conversation from "./pages/Conversation";
 import Start from "./pages/Start";
 
 export default function App() {
@@ -75,6 +77,23 @@ export default function App() {
             element={
               <RequireAuth>
                 <Job />
+              </RequireAuth>
+            }
+          />
+          {/* Messages: only ever about a job */}
+          <Route
+            path="/messages"
+            element={
+              <RequireAuth>
+                <Messages />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/messages/:id"
+            element={
+              <RequireAuth>
+                <Conversation />
               </RequireAuth>
             }
           />

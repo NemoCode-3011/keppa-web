@@ -8,6 +8,7 @@ import { NotYours } from "../components/layout/NotYours";
 import type { User } from "../types/models";
 import { Avatar, FreelancerRecord } from "../components/jobboard/People";
 import { OfferSheet } from "../components/jobboard/OfferSheet";
+import { MessageButton } from "../components/messages/MessageButton";
 import { formatPi } from "../lib/format";
 
 const shortDate = (iso: string) => new Date(iso).toLocaleDateString("en", { day: "numeric", month: "short" });
@@ -78,7 +79,12 @@ export default function ProposalView() {
           ))}
         </ol>
 
-        <div className="mt-8 hidden lg:block">
+        {/* Ask a question before deciding */}
+        <div className="mt-6">
+          <MessageButton kind="proposal" id={p.id} other={p.freelancer.username} jobTitle={p.jobTitle} />
+        </div>
+
+        <div className="mt-3 hidden lg:block">
           <HireAction status={p.status} name={name} onHire={() => setHiring(true)} />
         </div>
       </div>
