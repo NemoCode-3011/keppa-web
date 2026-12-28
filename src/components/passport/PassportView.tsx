@@ -17,8 +17,13 @@ export function PassportHeader({ passport, vouchLabel }: { passport: PublicPassp
       <h1 className="relative mt-1.5 text-[26px] font-extrabold leading-tight">{passport.username}</h1>
       <p className="relative text-[13px] text-paper/70">
         On Keppa since {sinceText(passport.since)}
-        {passport.verified && " · Verified Pioneer"}
       </p>
+      {/* Identity only. Work history is shown by the stamps, never by this badge */}
+      {passport.verified && (
+        <p className="relative mt-2 inline-flex items-center gap-1 rounded-full bg-paper/15 px-2.5 py-1 text-[11px] font-semibold">
+          ✓ Pi account verified{passport.demo ? " (demo)" : ""}
+        </p>
+      )}
 
       {isNew ? (
         <span className="relative mt-4 inline-block rounded-full bg-lime px-2.5 py-1 text-xs font-bold text-ink">
@@ -67,9 +72,12 @@ export function StampPage({ passport, intro }: { passport: PublicPassport; intro
               className={`relative flex aspect-square flex-col items-center justify-center rounded-full border-[2.5px] border-ink text-xs font-black tracking-[0.08em] ${
                 i === 0 ? "bg-lime" : ""
               }`}
-              aria-label={`Paid ${monthYear(s.paidAt)}${s.onTime ? ", on time" : ""}`}
+              aria-label={`${passport.demo ? "Demo stamp" : "Paid"} ${monthYear(s.paidAt)}${s.onTime ? ", on time" : ""}${
+                s.verifiedPayment ? ", verified payment" : ""
+              }`}
             >
-              PAID
+              {/* Demo stamps say so on their face, so nobody mistakes them for real payments */}
+              {passport.demo ? "DEMO" : "PAID"}
               <span className="text-[9px] font-semibold tracking-normal opacity-70">{monthYear(s.paidAt)}</span>
               {s.onTime && (
                 <span className="absolute -right-0.5 bottom-0.5 flex size-4.5 items-center justify-center rounded-full bg-ink text-[10px] text-lime">
@@ -82,6 +90,14 @@ export function StampPage({ passport, intro }: { passport: PublicPassport; intro
       )}
 
       {extra > 0 && <p className="mt-3 text-center text-xs text-[#4F5F57]">+{extra} more</p>}
+      {passport.stamps.length > 0 &&
+        (passport.demo ? (
+          <p className="mt-3 rounded-lg bg-[#F0EEE7] px-3 py-2 text-center text-xs text-[#4F5F57]">Demo stamps, not real payments.</p>
+        ) : (
+          passport.stamps.some((s) => s.verifiedPayment) && (
+            <p className="mt-3 text-center text-xs text-[#4F5F57]">Stamps marked verified come from Pi payments checked by Keppa.</p>
+          )
+        ))}
     </section>
   );
 }

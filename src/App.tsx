@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route } from "react-router";
 import { Toaster } from "sonner";
+import { DemoTag } from "./components/demo/DemoTag";
 import Welcome from "./pages/Welcome";
 import Dashboard from "./pages/Dashboard";
 import PostJob from "./pages/PostJob";
@@ -112,6 +113,7 @@ export default function App() {
         </Routes>
       </SessionGate>
       <Toaster position="top-center" />
+      <DemoTag />
     </BrowserRouter>
   );
 }

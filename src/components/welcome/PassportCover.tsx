@@ -179,7 +179,7 @@ export function PassportCover() {
               {user?.username}
             </p>
             <p className="mt-6 max-w-55 text-xs text-[#8FA89B]">
-              Every stamp inside is a real payment on Pi. Nobody can fake one.
+              Every stamp inside comes from a completed project with a verified Pi payment.
             </p>
           </div>
 
@@ -263,11 +263,11 @@ export function PassportCover() {
                   Freelance work,
                 </span>
                 <em className="rise block text-lime [animation-delay:1s]">
-                  paid for up front.
+                  safe with Keppa.
                 </em>
               </h1>
               <p className="rise mt-2 text-sm leading-relaxed text-paper/70 [animation-delay:1.2s]">
-                Find a job, send a proposal, get paid in Pi for every milestone. The client's money is held before you start.
+                Find work or hire on Pi. Agree the price, scope and milestones. Keppa holds the payment for each milestone until it's approved or settled.
               </p>
 
               <div className="rise mt-6 [animation-delay:1.4s]">

@@ -9,11 +9,14 @@ const useMocks = import.meta.env.VITE_USE_MOCKS === "true";
 export interface PublicPassport {
   username: string;
   since: string; // ISO date they joined
-  verified: boolean; // only true if Pi's identity check is real
+  verified: boolean; // Pi account (identity) check only. It says nothing about their work.
   jobsCount: number; // jobs they were paid for, as a freelancer
   onTimeRate: number; // 0 to 100
   clientPaidJobs: number; // jobs they paid for in full, as a client
-  stamps: { paidAt: string; onTime: boolean }[]; // the newest few, newest first
+  // The newest few, newest first. verifiedPayment is only ever set by the backend,
+  // after it has checked the milestone's Pi transaction. Mock data never sets it.
+  stamps: { paidAt: string; onTime: boolean; verifiedPayment?: boolean }[];
+  demo?: boolean; // true in mock mode: these are sample records, not real history
   vouches: { from: string; jobsPaid: number; text: string }[];
 }
 
@@ -29,7 +32,7 @@ function publicFor(username: string): PublicPassport {
   if (!u) throw new Error("not_found");
   return {
     username, since: u.since, verified: u.verified, jobsCount: u.jobsPaid, onTimeRate: u.onTimeRate,
-    clientPaidJobs: u.clientPaidJobs, stamps: u.stamps, vouches: u.vouches,
+    clientPaidJobs: u.clientPaidJobs, stamps: u.stamps, vouches: u.vouches, demo: true,
   };
 }
 // Review requests already sent in this session

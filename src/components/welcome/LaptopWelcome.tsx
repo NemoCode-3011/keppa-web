@@ -148,7 +148,7 @@ export function LaptopWelcome() {
               <h1 className="text-[clamp(30px,min(3.4vw,6vh),46px)] font-extrabold leading-[1.02] font-stretch-115%">
                 Freelance work,
                 <br />
-                <em className="text-lime">paid for up front.</em>
+                <em className="text-lime">safe with Keppa.</em>
               </h1>
 
               <div className="relative mt-[min(20px,2.5vh)] inline-block">
@@ -183,7 +183,7 @@ export function LaptopWelcome() {
 
             <div className="fade-up w-85 text-right [animation-delay:800ms]">
               <p className="text-[15px] leading-normal text-paper/70">
-                Find a job, send a proposal, get paid in Pi for every milestone. The client's money is held before you start.
+                Find work or hire on Pi. Agree the price, scope and milestones. Keppa holds the payment for each milestone until it's approved or settled.
               </p>
               <p className="mt-3.5 text-[13px] text-paper/60">
                 Hiring? Posting a job is free.{" "}

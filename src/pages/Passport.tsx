@@ -50,7 +50,9 @@ export default function Passport() {
               passport={passport}
               intro={
                 passport.stamps.length
-                  ? "Every stamp is a real payment on Pi. Nobody can fake one. ✓ means on time."
+                  ? passport.demo
+                    ? "Sample stamps for the demo. On the live app, each stamp is a completed milestone with a Pi payment checked by Keppa. ✓ means on time."
+                    : "Each stamp is a completed milestone with a Pi payment checked by Keppa. ✓ means on time."
                   : `${name} is new on Keppa. Every paid job will be stamped here.`
               }
             />
