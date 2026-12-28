@@ -159,8 +159,8 @@ function Milestones({ offer }: { offer: OfferData }) {
     <ol className="mt-4 overflow-hidden rounded-[14px] bg-white">
       {latest.milestones.map((m, i) => (
         <li key={i} className={`border-b border-[#EEEAE0] px-3 py-2.5 text-[13px] last:border-0 ${latest.changed[i] ? "bg-[#F6FAEC]" : ""}`}>
-          <div className="flex justify-between gap-3">
-            <b className="flex items-center gap-1.5">
+          <div className="flex items-start justify-between gap-3">
+            <b className="flex min-w-0 flex-wrap items-center gap-1.5">
               {i + 1} · {m.title}
               {latest.changed[i] && <span className="rounded-full bg-lime px-1.5 py-px text-[10px] font-bold text-ink">changed</span>}
             </b>

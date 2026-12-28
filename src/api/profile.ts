@@ -11,13 +11,14 @@ export interface MyProfile {
   type: AccountType | null; // chosen once at sign-up, then fixed
   skills: Skill[];
   otherSkill: string; // their own words when they picked "Other", e.g. "translation"
+  headline: string; // one line about their work, max 80 characters
 }
 
 async function getMyProfile(): Promise<MyProfile> {
   if (useMocks) {
     await delay(150);
     const u = db().users[currentUser() ?? ""];
-    return { type: u?.type ?? null, skills: u?.skills ?? [], otherSkill: u?.otherSkill ?? "" };
+    return { type: u?.type ?? null, skills: u?.skills ?? [], otherSkill: u?.otherSkill ?? "", headline: u?.headline ?? "" };
   }
   return api<MyProfile>("/me/profile");
 }
@@ -32,8 +33,9 @@ async function saveMyProfile(changes: Partial<MyProfile>): Promise<MyProfile> {
     if (changes.type && !u.type) u.type = changes.type;
     if (changes.skills) u.skills = changes.skills;
     if (changes.otherSkill !== undefined) u.otherSkill = changes.otherSkill;
+    if (changes.headline !== undefined) u.headline = changes.headline.slice(0, 80);
     save();
-    return { type: u.type, skills: u.skills, otherSkill: u.otherSkill };
+    return { type: u.type, skills: u.skills, otherSkill: u.otherSkill, headline: u.headline };
   }
   return api<MyProfile>("/me/profile", { method: "PUT", body: changes });
 }
@@ -48,6 +50,7 @@ export function useSaveProfile() {
     mutationFn: saveMyProfile,
     onSuccess: (profile) => {
       queryClient.setQueryData(["my-profile"], profile);
+      queryClient.invalidateQueries({ queryKey: ["my-passport"] });
       // Keep the signed-in user's type in step, so role checks see it straight away
       queryClient.setQueryData<User>(["me"], (me) => (me ? { ...me, type: profile.type, isNew: false } : me));
     },

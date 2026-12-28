@@ -207,8 +207,16 @@ function Action({ job, user, onApply, onClose }: ActionProps) {
     );
   }
   return (
-    <button type="button" onClick={onApply} className={`${button} bg-ink text-paper`}>
-      Apply now
-    </button>
+    <>
+      {job.invite && (
+        <p className="pb-2.5 text-center text-sm">
+          <b>@{job.invite.client} invited you to apply.</b>
+          {job.invite.message && <span className="block text-[13px] text-[#3F5148]">"{job.invite.message}"</span>}
+        </p>
+      )}
+      <button type="button" onClick={onApply} className={`${button} bg-ink text-paper`}>
+        Apply now
+      </button>
+    </>
   );
 }

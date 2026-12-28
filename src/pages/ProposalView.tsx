@@ -71,7 +71,7 @@ export default function ProposalView() {
         <ol className="mt-2 overflow-hidden rounded-[14px] bg-white">
           {p.milestones.map((m, i) => (
             <li key={i} className="flex justify-between gap-3 border-b border-[#EEEAE0] px-3 py-2.5 text-[13px] last:border-0">
-              <span>
+              <span className="min-w-0">
                 {p.paidBy === "project" ? "Whole job" : `${i + 1} · ${m.title}`}
                 {m.deliverables && <span className="block text-xs text-[#6F7C75]">You'll get: {m.deliverables}</span>}
               </span>

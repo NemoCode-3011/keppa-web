@@ -1,9 +1,10 @@
 import { useState, type ReactNode } from "react";
 import { Link, Navigate, useNavigate } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { Briefcase, ChevronRight, FilePlus2 } from "lucide-react";
+import { Bell, Briefcase, ChevronRight, FilePlus2 } from "lucide-react";
 import { useDashboard } from "../api/jobs";
 import { useMyOffers } from "../api/hiring";
+import { useMyInvites, useNotifications } from "../api/people";
 import { hasToken, setToken } from "../api/client";
 import { resetDemo, setCurrentUser } from "../api/mock/db";
 import { formatPi, timeAgo } from "../lib/format";
@@ -88,6 +89,25 @@ function AvatarMenu({ user, light = false }: { user: User; light?: boolean }) {
   );
 }
 
+// The bell next to your avatar, with how many things are new
+function NotesBell({ light = false }: { light?: boolean }) {
+  const unread = useNotifications().data?.filter((n) => n.unread).length ?? 0;
+  return (
+    <Link
+      to="/notifications"
+      aria-label={unread ? `Notifications, ${unread} new` : "Notifications"}
+      className={`relative flex size-10 items-center justify-center rounded-full ${light ? "text-paper" : "text-ink"}`}
+    >
+      <Bell size={21} aria-hidden />
+      {unread > 0 && (
+        <span className="absolute right-0.5 top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-lime px-1 text-[10px] font-bold text-ink">
+          {unread > 9 ? "9+" : unread}
+        </span>
+      )}
+    </Link>
+  );
+}
+
 // The card at the top: your passport for freelancers, the money you've put in for clients
 function TopCard({ data, username }: { data: DashboardData; username: string }) {
   if (data.type === "freelancer") {
@@ -110,6 +130,9 @@ function TopCard({ data, username }: { data: DashboardData; username: string }) 
       <p className="mt-1 text-xs text-[#C9D6CF]">Only released when you approve the work.</p>
       <Link to="/jobs/new" className="mt-3 flex h-11 items-center justify-center rounded-full bg-paper text-sm font-bold text-ink">
         Post a job
+      </Link>
+      <Link to="/freelancers" className="mt-2 flex h-11 items-center justify-center rounded-full border border-paper/40 text-sm font-semibold">
+        Find freelancers
       </Link>
     </section>
   );
@@ -136,10 +159,12 @@ const PROPOSAL_TAG: Record<MyProposal["status"], { label: string; className: str
 function Sections({ data }: { data: DashboardData }) {
   const { data: offers } = useMyOffers();
   const working = data.type === "freelancer";
+  const invites = useMyInvites().data;
   const nothing =
     data.waitingOnYou.length === 0 &&
     data.active.length === 0 &&
     !offers?.length &&
+    !(working && invites?.length) &&
     (working ? data.proposals.length === 0 : data.posts.length === 0);
 
   if (nothing) {
@@ -178,6 +203,25 @@ function Sections({ data }: { data: DashboardData }) {
                   <span className="block truncate text-sm font-semibold">{o.jobTitle}</span>
                 </span>
                 <span className="shrink-0 text-[22px] font-extrabold leading-none font-stretch-[70%]">{formatPi(o.total)} Pi</span>
+              </Link>
+            ))}
+          </div>
+        </Section>
+      )}
+
+      {working && invites && invites.length > 0 && (
+        <Section title="Invited to apply">
+          <div className="space-y-2">
+            {invites.map((inv) => (
+              <Link key={inv.id} to={`/jobs/${inv.jobId}`} className="block rounded-2xl bg-white px-3.5 py-3 ring-2 ring-ink">
+                <span className="flex items-center justify-between gap-3">
+                  <span className="min-w-0">
+                    <span className="block text-[11px] text-[#6F7C75]">@{inv.client} invited you</span>
+                    <span className="block truncate text-sm font-semibold">{inv.jobTitle}</span>
+                  </span>
+                  <span className="shrink-0 text-[20px] font-extrabold leading-none font-stretch-[70%]">{formatPi(inv.budget)} Pi</span>
+                </span>
+                {inv.message && <span className="mt-1.5 block text-xs text-[#3F5148]">"{inv.message}"</span>}
               </Link>
             ))}
           </div>
@@ -259,7 +303,10 @@ function LaptopCover({ user, data, type }: { user: User; data?: DashboardData; t
         <span className="rounded-[8px] ring-1 ring-paper/25">
           <Logo size={30} />
         </span>
-        <AvatarMenu user={user} light />
+        <div className="flex items-center gap-1">
+          <NotesBell light />
+          <AvatarMenu user={user} light />
+        </div>
       </div>
       <div className="relative mt-5">
         <SideNav />
@@ -304,6 +351,11 @@ function LaptopCover({ user, data, type }: { user: User; data?: DashboardData; t
         >
           {type === "freelancer" ? "Find work" : "Post a job"}
         </Link>
+        {type === "client" && (
+          <Link to="/freelancers" className="mt-2.5 flex h-12 items-center justify-center rounded-btn border border-paper/40 font-semibold">
+            Find freelancers
+          </Link>
+        )}
       </div>
     </aside>
   );
@@ -333,7 +385,10 @@ export default function Dashboard() {
           <div className="lg:hidden">
             <header className="flex items-center justify-between">
               <h1 className="text-xl font-bold">Hi, {user.username}</h1>
-              <AvatarMenu user={user} />
+              <div className="flex items-center gap-1">
+                <NotesBell />
+                <AvatarMenu user={user} />
+              </div>
             </header>
             {data && (
               <div className="mt-3">

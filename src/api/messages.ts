@@ -12,6 +12,7 @@ export interface Message {
   id: string;
   kind: "text" | "event";
   from: string | null; // username for text, null for events
+  by?: string; // events only: who caused it
   text: string;
   event?: EventKind;
   at: string;

@@ -4,6 +4,8 @@ import { DemoTag } from "./components/demo/DemoTag";
 import Welcome from "./pages/Welcome";
 import Dashboard from "./pages/Dashboard";
 import PostJob from "./pages/PostJob";
+import FindFreelancers from "./pages/FindFreelancers";
+import Notifications from "./pages/Notifications";
 import Job from "./pages/Job";
 import MyPassport from "./pages/MyPassport";
 import Passport from "./pages/Passport";
@@ -53,6 +55,22 @@ export default function App() {
           />
           {/* The job board. Public, so people can look before signing in */}
           <Route path="/jobs" element={<FindWork />} />
+          <Route
+            path="/freelancers"
+            element={
+              <RequireAuth only="client">
+                <FindFreelancers />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/notifications"
+            element={
+              <RequireAuth>
+                <Notifications />
+              </RequireAuth>
+            }
+          />
           {/* One job on the board, also public so shared links work */}
           <Route path="/jobs/:id" element={<JobPost />} />
           {/* Hiring: the client picks a proposal and sends an offer; the freelancer answers it */}

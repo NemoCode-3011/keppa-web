@@ -12,8 +12,7 @@ type Props = {
   onSend: (note: string, link?: string) => void;
 };
 
-// Only https links, so a link can't run code when the client opens it
-const linkOk = (s: string) => /^https:\/\/[^\s]+\.[^\s]+$/i.test(s);
+import { cleanLink } from "../../lib/links";
 
 // The freelancer says what they finished, with an optional link to the work.
 // The link isn't required: some work is sent by email or in the chat.
@@ -22,7 +21,7 @@ export function DeliverSheet({ open, onClose, stage, client, pending, onSend }: 
   const [link, setLink] = useState("");
   const [tried, setTried] = useState(false);
   const empty = note.trim().length === 0;
-  const badLink = link.trim() !== "" && !linkOk(link.trim());
+  const badLink = link.trim() !== "" && !cleanLink(link);
   const fixing = stage.status === "changes_requested" || stage.status === "flagged";
   const work = stage.title.charAt(0).toLowerCase() + stage.title.slice(1);
 
@@ -70,7 +69,7 @@ export function DeliverSheet({ open, onClose, stage, client, pending, onSend }: 
         disabled={pending}
         onClick={() => {
           setTried(true);
-          if (!empty && !badLink) onSend(note.trim(), link.trim() || undefined);
+          if (!empty && !badLink) onSend(note.trim(), cleanLink(link) ?? undefined);
         }}
         className="mt-4 h-12 w-full rounded-btn bg-ink font-semibold text-paper active:scale-[0.98] disabled:opacity-70"
       >

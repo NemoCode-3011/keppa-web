@@ -1,3 +1,5 @@
+import { Link } from "react-router";
+import { formatPi } from "../../lib/format";
 import type { PublicPassport } from "../../api/passport";
 
 const monthYear = (iso: string) =>
@@ -5,16 +7,21 @@ const monthYear = (iso: string) =>
 const sinceText = (iso: string) => new Date(iso).toLocaleDateString("en", { month: "short", year: "numeric" });
 const TILT = [-10, 8, -4, 12, -8, 5];
 
-// The green passport header with the three numbers. Shared by "my passport" and the public one.
+// The green passport header. Freelancers get their headline, skills and three numbers;
+// clients get a plain record header, because clients aren't reviewed.
 export function PassportHeader({ passport }: { passport: PublicPassport }) {
-  const isNew = passport.jobsCount === 0 && passport.clientPaidJobs === 0;
-  const freelancer = passport.jobsCount > 0;
+  const freelancer = passport.type !== "client";
+  const isNew = freelancer ? passport.jobsCount === 0 : passport.clientPaidJobs === 0;
 
   return (
     <section className="relative rounded-[14px] bg-[radial-gradient(ellipse_90%_70%_at_50%_30%,#1B5E46_0%,transparent_70%),linear-gradient(180deg,#0E3B2E,#0A2C22)] p-5 text-paper">
       <div className="pointer-events-none absolute inset-1.75 rounded-[9px] border border-paper/15" />
-      <p className="relative text-[11px] font-semibold tracking-[0.2em] text-paper/60">WORK PASSPORT</p>
+      <p className="relative text-[11px] font-semibold tracking-[0.2em] text-paper/60">{freelancer ? "WORK PASSPORT" : "CLIENT RECORD"}</p>
       <h1 className="relative mt-1.5 text-[26px] font-extrabold leading-tight">{passport.username}</h1>
+      {freelancer && passport.headline && <p className="relative text-[14px] leading-snug text-paper/85">{passport.headline}</p>}
+      {freelancer && passport.skills.length > 0 && (
+        <p className="relative mt-1 text-[12px] font-semibold text-lime">{passport.skills.join(" · ")}</p>
+      )}
       <p className="relative text-[13px] text-paper/70">
         On Keppa since {sinceText(passport.since)}
       </p>
@@ -114,6 +121,30 @@ export function ClientRecord({ passport }: { passport: PublicPassport }) {
         <p className="mt-1 text-xs text-[#4F5F57]">paid in full on Keppa</p>
       </div>
       <span className="rounded-full bg-[#E3EED8] px-2.5 py-1 text-xs font-semibold text-moss">✓ Pays</span>
+    </section>
+  );
+}
+
+// A client's open jobs, so a freelancer looking at them can go straight to one
+export function OpenJobs({ passport }: { passport: PublicPassport }) {
+  if (passport.type !== "client") return null;
+  return (
+    <section className="rounded-[14px] bg-white p-4">
+      <p className="text-[11px] font-semibold tracking-[0.14em] text-[#6F7C75]">HIRING NOW</p>
+      {passport.openJobs.length === 0 ? (
+        <p className="mt-1.5 text-sm text-[#4F5F57]">No open jobs right now.</p>
+      ) : (
+        <ul className="mt-1">
+          {passport.openJobs.map((job) => (
+            <li key={job.id} className="border-b border-[#EEEAE0] last:border-0">
+              <Link to={`/jobs/${job.id}`} className="flex items-center justify-between gap-3 py-2.5 text-sm">
+                <span className="min-w-0 truncate font-semibold">{job.title}</span>
+                <span className="shrink-0 tabular-nums">{formatPi(job.budget)} Pi ›</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

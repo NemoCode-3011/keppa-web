@@ -20,6 +20,7 @@ export interface DbUser {
   since: string;
   skills: Skill[];
   otherSkill: string;
+  headline: string; // one line about their work, shown on their profile and in Find freelancers
   verified: boolean; // Pi account check only, says nothing about their work
   // Demo history that existed before the demo starts
   jobsPaid: number;
@@ -27,7 +28,19 @@ export interface DbUser {
   clientPaidJobs: number;
   stamps: { paidAt: string; onTime: boolean }[];
   reviews: { from: string; jobsPaid: number; text: string }[];
+  samples: DbSample[]; // up to 6, in the order they show
   finished: { id: string; title: string; otherPerson: string; total: string }[];
+}
+
+// A piece of work the freelancer wants clients to see. Anyone can add one, so it only
+// counts as "Paid on Keppa" when it points at a finished Keppa contract of theirs.
+export interface DbSample {
+  id: string;
+  title: string;
+  about: string;
+  skill: Skill;
+  link: string;
+  contractId: string | null;
 }
 
 export interface DbPost {
@@ -94,6 +107,16 @@ export interface DbConversation {
   readAt: Record<string, string>; // username → when they last opened it
 }
 
+// A client asking a freelancer to apply for one of their jobs. It doesn't skip the proposal.
+export interface DbInvite {
+  id: string;
+  jobId: string;
+  client: string;
+  freelancer: string;
+  message: string;
+  at: string;
+}
+
 export interface Db {
   version: number;
   users: Record<string, DbUser>;
@@ -102,12 +125,14 @@ export interface Db {
   offers: DbOffer[];
   contracts: DbContract[];
   conversations: DbConversation[];
+  invites: DbInvite[];
+  notesSeenAt: Record<string, string>; // per user: when they last opened their notifications
   reports: { id: string; by: string; about: string; conversationId: string; reason: ReportReason; details: string; at: string }[];
 }
 
 export const DB_KEY = "keppa-demo-v1";
 const USER_KEY = "keppa-demo-user";
-const VERSION = 3; // bump when the starting story changes, so old demo data is replaced (3: vouches became reviews)
+const VERSION = 5; // bump when the starting story changes, so old demo data is replaced (5: work samples)
 
 let cache: Db | null = null;
 
@@ -180,6 +205,7 @@ export function addEvent(
   link: DbConversation["link"],
   text: string,
   event: EventKind,
+  by: string | null = currentUser(), // who caused it, so they don't get notified about their own action
 ) {
   const data = db();
   let convo = data.conversations.find((c) => c.link.kind === link.kind && c.link.id === link.id);
@@ -187,7 +213,7 @@ export function addEvent(
     convo = { id: newId("cv"), jobTitle, members, link, messages: [], readAt: {} };
     data.conversations.unshift(convo);
   }
-  convo.messages.push({ id: newId("m"), kind: "event", from: null, text, event, at: new Date().toISOString() });
+  convo.messages.push({ id: newId("m"), kind: "event", from: null, by: by ?? undefined, text, event, at: new Date().toISOString() });
 }
 
 // ---------------------------------------------------------------
@@ -200,8 +226,8 @@ const pi = (n: number) => n.toFixed(7);
 
 function person(username: string, type: AccountType | null, monthsAgo: number, extra: Partial<DbUser> = {}): DbUser {
   return {
-    username, type, since: days(-30 * monthsAgo), skills: [], otherSkill: "", verified: false,
-    jobsPaid: 0, onTimeRate: 0, clientPaidJobs: 0, stamps: [], reviews: [], finished: [], ...extra,
+    username, type, since: days(-30 * monthsAgo), skills: [], otherSkill: "", headline: "", verified: false,
+    jobsPaid: 0, onTimeRate: 0, clientPaidJobs: 0, stamps: [], reviews: [], samples: [], finished: [], ...extra,
   };
 }
 
@@ -214,20 +240,27 @@ function seed(): Db {
 
   const users: Record<string, DbUser> = {
     tunde: person("tunde", "freelancer", 2, {
-      skills: ["Design"], verified: true, jobsPaid: 23, onTimeRate: 96, stamps: tundeStamps,
+      skills: ["Design"], headline: "Brand kits and menus for food businesses", verified: true, jobsPaid: 23, onTimeRate: 96, stamps: tundeStamps,
+      samples: [
+        { id: "smp-poster", title: "Event poster for Kemi's shop", about: "Poster and WhatsApp image", skill: "Design", link: "https://www.behance.net/", contractId: "c-poster" },
+        { id: "smp-church", title: "Church harvest poster", about: "A3 poster and Instagram post", skill: "Design", link: "https://drive.google.com/", contractId: null },
+      ],
       reviews: [
         { from: "Kemi", jobsPaid: 4, text: "Fast, clear, and sent every milestone on time." },
         { from: "Musa", jobsPaid: 2, text: "Would hire again." },
       ],
       finished: [
         { id: "old-1", title: "App icons", otherPerson: "Musa", total: pi(600) },
-        { id: "old-2", title: "Event poster", otherPerson: "Kemi", total: pi(400) },
       ],
     }),
     ada: person("ada", "client", 2, { verified: true, clientPaidJobs: 12, jobsPaid: 0 }),
-    kola: person("kola", "freelancer", 5, { skills: ["Design"], verified: true, jobsPaid: 18, onTimeRate: 94, stamps: tundeStamps.slice(0, 4) }),
-    bisi: person("bisi", "freelancer", 0),
-    ife: person("ife", "freelancer", 3, { skills: ["Design"], jobsPaid: 7, onTimeRate: 100, stamps: tundeStamps.slice(0, 3) }),
+    kola: person("kola", "freelancer", 5, { skills: ["Design"], headline: "Flyers and social posts for shops", verified: true, jobsPaid: 18, onTimeRate: 94, stamps: tundeStamps.slice(0, 4) }),
+    bisi: person("bisi", "freelancer", 0, { skills: ["Design"], headline: "New designer, quick on small jobs" }),
+    ife: person("ife", "freelancer", 3, { skills: ["Design"], headline: "Logos and packaging", jobsPaid: 7, onTimeRate: 100, stamps: tundeStamps.slice(0, 3) }),
+    dayo: person("dayo", "freelancer", 4, { skills: ["Writing"], headline: "Product descriptions and website copy", verified: true, jobsPaid: 11, onTimeRate: 91, stamps: tundeStamps.slice(0, 4) }),
+    zainab: person("zainab", "freelancer", 7, { skills: ["Code"], headline: "Small business websites in React", verified: true, jobsPaid: 15, onTimeRate: 100, stamps: tundeStamps.slice(0, 5) }),
+    emeka: person("emeka", "freelancer", 1, { skills: ["Video"], headline: "Short ads for WhatsApp and Instagram", jobsPaid: 3, onTimeRate: 67, stamps: tundeStamps.slice(0, 2) }),
+    ngozi: person("ngozi", "freelancer", 2, { skills: ["Marketing", "Writing"], headline: "Instagram pages for local brands", verified: true, jobsPaid: 6, onTimeRate: 100, stamps: tundeStamps.slice(0, 3) }),
     kemi: person("kemi", "client", 6, { verified: true, clientPaidJobs: 4 }),
     segun: person("segun", "client", 0),
     funmi: person("funmi", "client", 4, { clientPaidJobs: 9 }),
@@ -280,6 +313,14 @@ function seed(): Db {
   ];
 
   const contracts: DbContract[] = [
+    // Finished before the demo starts, so Tunde has a sample that's paid on Keppa
+    {
+      id: "c-poster", jobId: "job-poster", title: "Event poster", client: "kemi", freelancer: "tunde", status: "done", reviewed: true,
+      stages: [
+        stage("ms-poster-1", 1, "Poster draft", 200, -40, "paid", { paidAt: days(-38), deliverables: "Poster draft" }),
+        stage("ms-poster-2", 2, "Final poster", 200, -33, "paid", { paidAt: days(-33), deliverables: "Final poster and WhatsApp image" }),
+      ],
+    },
     {
       id: "c-shop", jobId: "job-shopflyer", title: "Shop flyer", client: "kemi", freelancer: "tunde", status: "active", reviewed: false,
       stages: [
@@ -290,7 +331,7 @@ function seed(): Db {
   ];
 
   const text = (from: string, body: string, at: string): Message => ({ id: newId("m"), kind: "text", from, text: body, at });
-  const event = (body: string, kind: EventKind, at: string): Message => ({ id: newId("m"), kind: "event", from: null, text: body, event: kind, at });
+  const event = (body: string, kind: EventKind, at: string, by?: string): Message => ({ id: newId("m"), kind: "event", from: null, by, text: body, event: kind, at });
 
   const conversations: DbConversation[] = [
     {
@@ -298,7 +339,7 @@ function seed(): Db {
       messages: [
         text("ada", "Hi Tunde, your proposal looks good. Can you do green and gold, like our old sign?", hours(-6)),
         text("tunde", "Yes, green and gold works. I'll start as soon as milestone 1 is funded.", hours(-5)),
-        event("Ada sent an offer · 900 Pi", "offer", hours(-2)),
+        event("Ada sent an offer · 900 Pi", "offer", hours(-2), "ada"),
       ],
     },
     {
@@ -308,14 +349,19 @@ function seed(): Db {
     {
       id: "cv-shop", jobTitle: "Shop flyer", members: ["kemi", "tunde"], link: { kind: "contract", id: "c-shop" }, readAt: { tunde: hours(-1) },
       messages: [
-        event("Kemi paid Tunde 200 Pi for milestone 1", "pay", days(-2)),
-        event("Milestone 2 funded · 300 Pi", "fund", days(-2)),
+        event("Kemi paid Tunde 200 Pi for milestone 1", "pay", days(-2), "kemi"),
+        event("Milestone 2 funded · 300 Pi", "fund", days(-2), "kemi"),
         text("kemi", "Love the layouts. Go with the second one.", days(-2)),
       ],
     },
   ];
 
-  return { version: VERSION, users, posts, proposals, offers, contracts, conversations, reports: [] };
+  // Ada invited Tunde to her flyer job, so the freelancer side shows an invite from the start
+  const invites: DbInvite[] = [
+    { id: "inv-flyer", jobId: "job-flyer", client: "ada", freelancer: "tunde", message: "Loved your bakery menus. Would you apply?", at: hours(-3) },
+  ];
+
+  return { version: VERSION, users, posts, proposals, offers, contracts, conversations, invites, notesSeenAt: { ada: hours(-12), tunde: hours(-12) }, reports: [] };
 }
 
 // How many proposals a job shows: the same number on the board, on Home and on the proposals list.

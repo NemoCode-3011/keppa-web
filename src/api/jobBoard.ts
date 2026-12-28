@@ -108,6 +108,7 @@ export interface JobPostDetail extends JobPost {
   myProposalId: string | null; // set once the signed-in person has sent a proposal
   open: boolean; // false once someone's been hired or the client closed it
   status: "open" | "hired" | "closed";
+  invite: { client: string; message: string } | null; // the signed-in freelancer was invited to apply
 }
 
 // One milestone in a proposal. "By project" is sent as a single milestone for the whole bid.
@@ -139,6 +140,10 @@ async function getJobPost(id: string): Promise<JobPostDetail> {
       myProposalId: data.proposals.find((x) => x.jobId === id && x.freelancer === me)?.id ?? null,
       open: p.status === "open",
       status: p.status,
+      invite: (() => {
+        const i = data.invites.find((x) => x.jobId === id && x.freelancer === me);
+        return i ? { client: i.client, message: i.message } : null;
+      })(),
     };
   }
   return api<JobPostDetail>(`/jobs/${id}`);
