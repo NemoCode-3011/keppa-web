@@ -5,15 +5,17 @@ import { ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { useJob, useJobAction, type JobAction, type JobDetail, type JobStage, type StageStatus } from "../api/jobs";
 import { formatPi, timeLeft } from "../lib/format";
-import { RELEASE_AFTER_DAYS } from "../lib/rules";
+import { RELEASE_AFTER_DAYS, REVIEW_AFTER_DAYS } from "../lib/rules";
 import { DeliverSheet } from "../components/job/DeliverSheet";
 import { ApproveSheet } from "../components/job/ApproveSheet";
 import { FlagSheet } from "../components/job/FlagSheet";
 import { MoreSheet } from "../components/job/MoreSheet";
 import { VouchSheet } from "../components/job/VouchSheet";
 import { FundSheet } from "../components/job/FundSheet";
+import { ConfirmSheet } from "../components/job/ConfirmSheet";
+import { MessageButton } from "../components/messages/MessageButton";
 
-type OpenSheet = "fund" | "deliver" | "approve" | "flag" | "more" | "vouch" | null;
+type OpenSheet = "fund" | "deliver" | "approve" | "flag" | "release" | "request_refund" | "accept_refund" | "decline_refund" | "more" | "vouch" | null;
 
 // "Logo" becomes "the logo" inside a sentence
 const inSentence = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
@@ -25,11 +27,28 @@ const STATUS: Record<StageStatus, { label: string; pill: string }> = {
   awaiting_payment: { label: "Waiting for payment", pill: "bg-[#FBEFD5] text-[#7A5410]" },
   in_progress: { label: "In progress", pill: "bg-[#E3EED8] text-moss" },
   delivered: { label: "Waiting for review", pill: "bg-ink text-lime" },
-  flagged: { label: "On hold", pill: "bg-[#F6DEDA] text-fail" },
+  flagged: { label: "Paused", pill: "bg-[#F6DEDA] text-fail" },
+  refund_requested: { label: "Refund requested", pill: "bg-[#F6DEDA] text-fail" },
   paid: { label: "Paid", pill: "bg-lime text-ink" },
   refunded: { label: "Refunded", pill: "bg-[#E9E6DC] text-[#4F5F57]" },
   upcoming: { label: "Later", pill: "bg-[#E9E6DC] text-[#4F5F57]" },
 };
+
+// The bold line for paused milestones: who did what
+function pausedLead(stage: JobStage, job: JobDetail): string | null {
+  const other = job.otherPerson;
+  const freelancer = job.role === "freelancer";
+  if (stage.status === "flagged") return freelancer ? `${other} paused this payment.` : "You paused this payment.";
+  if (stage.status === "refund_requested") return freelancer ? `${other} asked for a refund.` : "You asked for a refund.";
+  return null;
+}
+
+// How long is left before Keppa steps in, for the corner of the card
+function cornerNote(stage: JobStage): string {
+  if ((stage.status === "flagged" || stage.status === "refund_requested") && stage.reviewAt && !stage.inReview)
+    return `${timeLeft(stage.reviewAt)} to sort it`;
+  return `Due ${showDate(stage.dueAt)}`;
+}
 
 // What's happening with the current milestone, in plain words, for whoever is looking
 function currentLine(stage: JobStage, job: JobDetail): string {
@@ -51,8 +70,13 @@ function currentLine(stage: JobStage, job: JobDetail): string {
         : `${other} sent ${work}. Happy with it? If you don't reply in ${timeLeft(stage.releaseAt ?? stage.dueAt)}, ${other} gets paid automatically.`;
     case "flagged":
       return freelancer
-        ? `On hold. You won't get paid for this milestone until you and ${other} sort it out.`
-        : `On hold. ${other} won't get paid for this milestone until you both sort it out.`;
+        ? `The ${formatPi(stage.amount)} Pi is still held by Keppa. Send a fixed version, or refund ${other}.`
+        : `${other} can fix it and send a new version. If you can't agree in ${REVIEW_AFTER_DAYS} days, Keppa will review it.`;
+    case "refund_requested":
+      if (stage.inReview) return "Keppa is reviewing this. We'll tell you both what we decide.";
+      return freelancer
+        ? `If you decline, Keppa will review it.`
+        : `We've asked ${other} to agree. If ${other} declines, Keppa will review it.`;
     default:
       return "";
   }
@@ -144,8 +168,35 @@ export default function Job() {
       )}
       {can("deliver") && current && (
         <button type="button" onClick={() => setSheet("deliver")} className={primary}>
-          Send the {inSentence(current.title)} to {other}
+          {current.status === "flagged" ? "Send a fixed version" : `Send the ${inSentence(current.title)} to ${other}`}
         </button>
+      )}
+      {can("release") && current && (
+        <button type="button" onClick={() => setSheet("release")} className={primary}>
+          Release {formatPi(current.amount)} Pi to {other}
+        </button>
+      )}
+      {can("request_refund") && (
+        <button type="button" onClick={() => setSheet("request_refund")} className={secondary}>
+          Request a refund
+        </button>
+      )}
+      {can("accept_refund") && current && (
+        <button
+          type="button"
+          onClick={() => setSheet("accept_refund")}
+          className={current.status === "refund_requested" ? primary : secondary}
+        >
+          {current.status === "refund_requested" ? "Accept refund" : `Refund ${other}`}
+        </button>
+      )}
+      {can("decline_refund") && (
+        <>
+          <button type="button" onClick={() => setSheet("decline_refund")} className={secondary}>
+            Decline
+          </button>
+          <p className="mt-1.5 text-center text-xs text-[#6F7C75]">If you decline, Keppa will review it.</p>
+        </>
       )}
       {can("approve") && current && (
         <button type="button" onClick={() => setSheet("approve")} className={primary}>
@@ -154,7 +205,7 @@ export default function Job() {
       )}
       {can("flag") && (
         <button type="button" onClick={() => setSheet("flag")} className="mt-1 h-11 w-full text-sm underline">
-          Something's wrong
+          Pause payment
         </button>
       )}
       {isFreelancer && (can("nudge") || can("cancel")) && (
@@ -172,7 +223,7 @@ export default function Job() {
   );
 
   return (
-    <div className="min-h-dvh bg-paper pb-44 text-ink lg:grid lg:grid-cols-[420px_1fr] lg:pb-0">
+    <div className="min-h-dvh bg-paper pb-44 text-ink lg:grid lg:grid-cols-[420px_minmax(0,1fr)] lg:pb-0">
       <header className="rounded-b-3xl bg-ink px-4 pb-5 pt-4 text-paper lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:rounded-none lg:px-10 lg:py-10">
         <Link to="/home" className="inline-flex items-center gap-1.5 text-[13px] text-[#C9D6CF]">
           <ArrowLeft size={15} aria-hidden /> Home
@@ -193,7 +244,7 @@ export default function Job() {
               <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${STATUS[current.status].pill}`}>
                 {STATUS[current.status].label}
               </span>
-              <span className="text-xs text-[#6F7C75]">Due {showDate(current.dueAt)}</span>
+              <span className="text-xs text-[#6F7C75]">{cornerNote(current)}</span>
             </div>
             <div className="mt-2.5 flex items-end justify-between gap-3">
               <div>
@@ -202,10 +253,20 @@ export default function Job() {
               </div>
               <p className="text-[26px] font-extrabold leading-none font-stretch-[70%]">{formatPi(current.amount)} Pi</p>
             </div>
+            {pausedLead(current, job) && <p className="mt-2.5 text-sm font-bold">{pausedLead(current, job)}</p>}
+
+            {/* The client's reason for pausing, in their own words */}
+            {current.holdReason && (current.status === "flagged" || current.status === "refund_requested") && (
+              <div className="mt-2.5 rounded-xl bg-[#F6F4EE] p-3">
+                <p className="text-xs font-bold">{isFreelancer ? `${other}'s reason` : "Your reason"}</p>
+                <p className="mt-1 text-sm leading-relaxed">"{current.holdReason}"</p>
+              </div>
+            )}
+
             <p className="mt-2.5 text-[13px] leading-relaxed text-[#3F5148]">{currentLine(current, job)}</p>
 
             {/* The freelancer's delivery note, so the client knows what to check */}
-            {current.note && (current.status === "delivered" || current.status === "flagged") && (
+            {current.note && current.status === "delivered" && (
               <div className="mt-3 rounded-xl bg-[#F6F4EE] p-3">
                 <p className="text-xs text-[#4F5F57]">
                   {isFreelancer ? "Your note" : `${other}'s note`} · {showDate(current.deliveredAt)}
@@ -227,6 +288,10 @@ export default function Job() {
             <MilestoneRow key={s.number} stage={s} />
           ))}
         </ol>
+
+        <div className="mt-4">
+          <MessageButton kind="contract" id={job.id} other={other.toLowerCase()} jobTitle={job.title} />
+        </div>
 
         <div className="mt-8 hidden pb-12 lg:block">{actions}</div>
       </main>
@@ -270,7 +335,43 @@ export default function Job() {
             stage={current}
             freelancer={other}
             pending={action.isPending}
-            onFlag={(reason) => run("flag", `Got it. ${other} won't get paid until you sort it out.`, reason)}
+            onFlag={(reason) => run("flag", `Payment paused. We've told ${other} what to fix.`, reason)}
+          />
+          <ConfirmSheet
+            open={sheet === "release"}
+            onClose={() => setSheet(null)}
+            title={`Release ${formatPi(current.amount)} Pi to ${other}?`}
+            body={`This pays ${other} for the ${inSentence(current.title)}. You can't undo it.`}
+            confirm={`Release ${formatPi(current.amount)} Pi`}
+            pending={action.isPending}
+            onConfirm={() => run("release", `${formatPi(current.amount)} Pi paid to ${other}`)}
+          />
+          <ConfirmSheet
+            open={sheet === "request_refund"}
+            onClose={() => setSheet(null)}
+            title="Request a refund?"
+            body={`We'll ask ${other} to agree. If ${other} declines, Keppa will look at what happened and decide.`}
+            confirm="Request a refund"
+            pending={action.isPending}
+            onConfirm={() => run("request_refund", `Refund requested. We've asked ${other}.`)}
+          />
+          <ConfirmSheet
+            open={sheet === "accept_refund"}
+            onClose={() => setSheet(null)}
+            title={`Refund ${other} ${formatPi(current.amount)} Pi?`}
+            body={`The ${formatPi(current.amount)} Pi for the ${inSentence(current.title)} goes back to ${other}. You can't undo it.`}
+            confirm={`Refund ${formatPi(current.amount)} Pi`}
+            pending={action.isPending}
+            onConfirm={() => run("accept_refund", `${formatPi(current.amount)} Pi refunded to ${other}`)}
+          />
+          <ConfirmSheet
+            open={sheet === "decline_refund"}
+            onClose={() => setSheet(null)}
+            title="Decline the refund?"
+            body={`Keppa will look at what ${other} asked for and what you sent, then decide where the ${formatPi(current.amount)} Pi goes.`}
+            confirm="Decline and ask Keppa to review"
+            pending={action.isPending}
+            onConfirm={() => run("decline_refund", "Keppa will review it. We'll tell you both what we decide.")}
           />
         </>
       )}
@@ -294,6 +395,7 @@ export default function Job() {
 }
 
 const primary = "h-12 w-full rounded-full bg-ink font-semibold text-paper active:scale-[0.98]";
+const secondary = "mt-2 h-12 w-full rounded-full border-[1.5px] border-ink font-semibold active:scale-[0.98]";
 
 function Figure({ label, value, lime = false }: { label: string; value: string; lime?: boolean }) {
   return (

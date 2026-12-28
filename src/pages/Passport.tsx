@@ -1,9 +1,7 @@
 import { useParams } from "react-router";
 import { usePublicPassport } from "../api/passport";
-import {
-  PassportHeader,
-  StampPage,
-} from "../components/passport/PassportView.tsx";
+import { Link } from "react-router";
+import { ClientRecord, PassportHeader, StampPage } from "../components/passport/PassportView.tsx";
 import { Logo } from "../components/ui/Logo";
 
 // The passport anyone can open from a shared link. Proof only: no amounts, no job details.
@@ -44,6 +42,10 @@ export default function Passport() {
             vouchLabel={`vouch for ${name}`}
           />
           <div className="mt-2.5">
+            <ClientRecord passport={passport} />
+          </div>
+          {(passport.jobsCount > 0 || passport.clientPaidJobs === 0) && (
+          <div className="mt-2.5">
             <StampPage
               passport={passport}
               intro={
@@ -53,6 +55,7 @@ export default function Passport() {
               }
             />
           </div>
+          )}
         </div>
 
         {passport.vouches.length > 0 && (
@@ -74,10 +77,14 @@ export default function Passport() {
           </section>
         )}
 
-        {/* No contact button: Pi apps shouldn't send people to other sites, so we explain how hiring works */}
-        <div className="mx-3 mt-6 rounded-card bg-ink p-4 text-sm leading-relaxed text-paper">
-          Want to hire {name}? Agree the job with {name}, and you'll get a Keppa
-          link. Your money stays safe until you're happy.
+        {/* How to work with them on Keppa: post a job they can apply to */}
+        <div className="mx-3 mt-6 rounded-card bg-ink p-4 text-paper">
+          <p className="text-sm leading-relaxed">
+            Want to hire {name}? Post your job on Keppa and {name} can send a proposal. You only pay for work you approve.
+          </p>
+          <Link to="/jobs/new" className="mt-3 flex h-11 items-center justify-center rounded-full bg-paper text-sm font-bold text-ink">
+            Post a job
+          </Link>
         </div>
       </div>
     </div>

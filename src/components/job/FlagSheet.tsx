@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Sheet } from "../ui/Sheet";
 import type { JobStage } from "../../api/jobs";
-import { PROBLEM_REFUND_AFTER_DAYS } from "../../lib/rules";
+import { REVIEW_AFTER_DAYS } from "../../lib/rules";
 
 type Props = {
   open: boolean;
@@ -12,26 +12,26 @@ type Props = {
   onFlag: (reason: string) => void;
 };
 
-// Something's wrong with what was sent. The payment goes on hold while the two sort it out.
+// Something needs fixing. The payment is paused while the two sort it out.
 export function FlagSheet({ open, onClose, stage, freelancer, pending, onFlag }: Props) {
   const [reason, setReason] = useState("");
   const [tried, setTried] = useState(false);
   const empty = reason.trim().length === 0;
 
   return (
-    <Sheet open={open} onClose={onClose} title="Something's wrong?">
+    <Sheet open={open} onClose={onClose} title="Pause payment">
       <p className="text-sm leading-relaxed text-[#3F5148]">
-        {freelancer} won't get paid for the {stage.title.charAt(0).toLowerCase() + stage.title.slice(1)} until you both sort
-        it out. If nothing happens in {PROBLEM_REFUND_AFTER_DAYS} days, you get your money back.
+        Tell {freelancer} what needs fixing in the {stage.title.charAt(0).toLowerCase() + stage.title.slice(1)}. The money stays
+        with Keppa until you both agree. If you can't agree in {REVIEW_AFTER_DAYS} days, Keppa will review it.
       </p>
       <label className="mt-3 block">
-        <span className="text-sm text-[#4F5F57]">What's wrong?</span>
+        <span className="text-sm text-[#4F5F57]">What needs fixing?</span>
         <textarea
           value={reason}
           onChange={(e) => setReason(e.target.value)}
           maxLength={500}
           rows={3}
-          placeholder="The logo files are missing."
+          placeholder="The colours are wrong. We asked for green and gold."
           className={`mt-2 w-full rounded-btn border bg-white p-3 text-base outline-none focus:border-2 focus:border-ink ${
             tried && empty ? "border-2 border-fail" : "border-line"
           }`}
@@ -39,7 +39,7 @@ export function FlagSheet({ open, onClose, stage, freelancer, pending, onFlag }:
       </label>
       {tried && empty && (
         <p className="mt-1 text-xs text-fail" role="alert">
-          Say what's wrong so {freelancer} can fix it.
+          Say what needs fixing so {freelancer} can do it.
         </p>
       )}
       <button
@@ -51,7 +51,7 @@ export function FlagSheet({ open, onClose, stage, freelancer, pending, onFlag }:
         }}
         className="mt-4 h-12 w-full rounded-btn border-[1.5px] border-fail font-semibold text-fail active:scale-[0.98] disabled:opacity-70"
       >
-        {pending ? "Putting it on hold…" : "Hold the payment"}
+        {pending ? "Pausing…" : "Pause payment"}
       </button>
     </Sheet>
   );

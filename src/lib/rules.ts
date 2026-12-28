@@ -12,7 +12,7 @@ export const MIN_STAGE_PI = onTestnet ? 5 : 50;
 
 export const MAX_STAGES = 5;
 export const RELEASE_AFTER_DAYS = 3; // money auto-releases this long after delivery
-export const PROBLEM_REFUND_AFTER_DAYS = 7; // flagged money goes back to the client after this
+export const REVIEW_AFTER_DAYS = 7; // a paused payment nobody has sorted out goes to Keppa to review
 
 // Keppa's fee, paid by the client on top of each part, so the freelancer
 // gets the full amount. The backend decides the real fee, so this is only for showing it.

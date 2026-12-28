@@ -9,8 +9,9 @@ export interface PublicPassport {
   username: string;
   since: string; // ISO date they joined
   verified: boolean; // only true if Pi's identity check is real
-  jobsCount: number;
+  jobsCount: number; // jobs they were paid for, as a freelancer
   onTimeRate: number; // 0 to 100
+  clientPaidJobs: number; // jobs they paid for in full, as a client
   stamps: { paidAt: string; onTime: boolean }[]; // the newest few, newest first
   vouches: { from: string; jobsPaid: number; text: string }[];
 }
@@ -29,6 +30,7 @@ const mockPublic: PublicPassport = {
   verified: true,
   jobsCount: 23,
   onTimeRate: 96,
+  clientPaidJobs: 1,
   stamps: [
     { paidAt: months(0), onTime: true },
     { paidAt: months(0), onTime: true },
@@ -42,6 +44,14 @@ const mockPublic: PublicPassport = {
     { from: "Kemi", jobsPaid: 1, text: "Would hire again." },
   ],
 };
+// Other people's records in mock mode, so the client side and newcomers look right
+const mockPeople: Record<string, Partial<PublicPassport>> = {
+  ada: { jobsCount: 3, onTimeRate: 100, clientPaidJobs: 12, stamps: mockPublic.stamps.slice(0, 3), vouches: [] },
+  kola: { jobsCount: 18, onTimeRate: 94, clientPaidJobs: 0 },
+  ife: { jobsCount: 7, onTimeRate: 100, clientPaidJobs: 0, vouches: [] },
+  bisi: { jobsCount: 0, onTimeRate: 0, clientPaidJobs: 0, stamps: [], vouches: [], verified: false },
+  segun: { jobsCount: 0, onTimeRate: 0, clientPaidJobs: 0, stamps: [], vouches: [], verified: false },
+};
 let mockAsked = false;
 // ---- end of mock mode
 
@@ -51,7 +61,7 @@ export function usePublicPassport(username: string) {
     queryFn: async (): Promise<PublicPassport> => {
       if (useMocks) {
         await delay();
-        return { ...mockPublic, username };
+        return { ...mockPublic, ...mockPeople[username], username };
       }
       return api<PublicPassport>(`/passports/${username}`);
     },
@@ -68,9 +78,9 @@ export function useMyPassport() {
         return {
           ...mockPublic,
           finishedJobs: [
-            { id: "job-1", title: "Brand kit", otherPerson: "Ada", total: "120.0000000" },
-            { id: "job-3", title: "Shop flyer", otherPerson: "Kemi", total: "80.0000000" },
-            { id: "job-4", title: "App icons", otherPerson: "Musa", total: "60.0000000" },
+            { id: "job-1", title: "Brand kit", otherPerson: "Ada", total: "900.0000000" },
+            { id: "job-3", title: "Shop flyer", otherPerson: "Kemi", total: "500.0000000" },
+            { id: "job-4", title: "App icons", otherPerson: "Musa", total: "600.0000000" },
           ],
           askVouch: mockAsked ? null : { jobId: "job-1", jobTitle: "Brand kit", client: "Ada" },
         };

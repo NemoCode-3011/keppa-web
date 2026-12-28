@@ -7,7 +7,8 @@ const TILT = [-10, 8, -4, 12, -8, 5];
 
 // The green passport header with the three numbers. Shared by "my passport" and the public one.
 export function PassportHeader({ passport, vouchLabel }: { passport: PublicPassport; vouchLabel: string }) {
-  const isNew = passport.jobsCount === 0;
+  const isNew = passport.jobsCount === 0 && passport.clientPaidJobs === 0;
+  const freelancer = passport.jobsCount > 0;
 
   return (
     <section className="relative rounded-[14px] bg-[radial-gradient(ellipse_90%_70%_at_50%_30%,#1B5E46_0%,transparent_70%),linear-gradient(180deg,#0E3B2E,#0A2C22)] p-5 text-paper">
@@ -23,7 +24,7 @@ export function PassportHeader({ passport, vouchLabel }: { passport: PublicPassp
         <span className="relative mt-4 inline-block rounded-full bg-lime px-2.5 py-1 text-xs font-bold text-ink">
           New on Keppa
         </span>
-      ) : (
+      ) : !freelancer ? null : (
         <div className="relative mt-4 flex justify-between tabular-nums">
           <Stat value={String(passport.jobsCount)} label="paid jobs" />
           <Stat value={`${passport.onTimeRate}%`} label="on time" />
@@ -81,6 +82,22 @@ export function StampPage({ passport, intro }: { passport: PublicPassport; intro
       )}
 
       {extra > 0 && <p className="mt-3 text-center text-xs text-[#4F5F57]">+{extra} more</p>}
+    </section>
+  );
+}
+// Their record as a client: how many jobs they've paid for in full. No amounts, like the rest of the passport.
+export function ClientRecord({ passport }: { passport: PublicPassport }) {
+  if (passport.clientPaidJobs === 0) return null;
+  return (
+    <section className="flex items-center justify-between rounded-[14px] bg-white p-4">
+      <div>
+        <p className="text-[11px] font-semibold tracking-[0.14em] text-[#6F7C75]">AS A CLIENT</p>
+        <p className="mt-1 text-[26px] font-black leading-none font-stretch-115%">
+          {passport.clientPaidJobs} job{passport.clientPaidJobs === 1 ? "" : "s"}
+        </p>
+        <p className="mt-1 text-xs text-[#4F5F57]">paid in full on Keppa</p>
+      </div>
+      <span className="rounded-full bg-[#E3EED8] px-2.5 py-1 text-xs font-semibold text-moss">✓ Pays</span>
     </section>
   );
 }
