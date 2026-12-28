@@ -41,7 +41,7 @@ export default function JobPost() {
     );
   }
 
-  const action = <Action job={job} signedIn={Boolean(user)} onApply={() => setApplying(true)} />;
+  const action = <Action job={job} user={user ?? null} onApply={() => setApplying(true)} />;
 
   return (
     <div className="min-h-dvh bg-paper pb-32 text-ink lg:grid lg:grid-cols-[420px_minmax(0,1fr)] lg:pb-0">
@@ -130,10 +130,10 @@ function ClientTag({ paidJobs }: { paidJobs: number }) {
 }
 
 // The one thing to do here, which depends on who's looking
-function Action({ job, signedIn, onApply }: { job: JobPostDetail; signedIn: boolean; onApply: () => void }) {
+function Action({ job, user, onApply }: { job: JobPostDetail; user: User | null; onApply: () => void }) {
   const button = "flex h-[52px] w-full items-center justify-center rounded-full text-[15px] font-bold active:scale-[0.99]";
 
-  if (!signedIn) {
+  if (!user) {
     return (
       <Link to="/" className={`${button} bg-ink text-paper`}>
         Sign in with Pi to apply
@@ -146,6 +146,13 @@ function Action({ job, signedIn, onApply }: { job: JobPostDetail; signedIn: bool
         See proposals ({job.applicants})
       </Link>
     );
+  }
+  if (!job.open) {
+    return <p className="py-3 text-center text-sm text-[#4F5F57]">Someone has been hired for this job.</p>;
+  }
+  // Clients can look at other jobs, but only freelancer accounts apply
+  if (user.type === "client") {
+    return <p className="py-3 text-center text-sm text-[#4F5F57]">Only freelancer accounts can apply for jobs.</p>;
   }
   if (job.myProposalId) {
     return (

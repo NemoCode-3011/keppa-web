@@ -3,7 +3,8 @@ import { Check, Lock } from "lucide-react";
 import { Sheet } from "../ui/Sheet";
 import { fundMilestone, type JobDetail, type JobStage, type PayStep } from "../../api/jobs";
 import { formatPi } from "../../lib/format";
-import { FEE_PERCENT, RELEASE_AFTER_DAYS } from "../../lib/rules";
+import { RELEASE_AFTER_DAYS } from "../../lib/rules";
+import { FEE_PERCENT } from "../../lib/fees";
 
 type Props = { open: boolean; onClose: () => void; job: JobDetail; stage: JobStage; onFunded: () => void };
 

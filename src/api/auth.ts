@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, hasToken, setToken } from "./client";
 import { signIn } from "../lib/pi";
 import type { User } from "../types/models";
+import { currentUser, db } from "./mock/db";
 import type { PiPaymentDTO } from "../types/pi";
 
 const useMocks = import.meta.env.VITE_USE_MOCKS === "true";
@@ -18,7 +19,12 @@ function finishStuckPayment(payment: PiPaymentDTO) {
 export async function signInWithPi(): Promise<User> {
   const auth = await signIn(finishStuckPayment);
   setToken(auth.accessToken);
-if (useMocks) return { id: "mock-user", username: auth.user.username, isNew: import.meta.env.VITE_MOCK_USER !== "returning" };
+  // Mock mode: the demo account picked for this tab. New until they choose an account type.
+  if (useMocks) {
+    const u = db().users[currentUser() ?? ""];
+    if (!u) throw new Error("Pick a demo account to sign in.");
+    return { id: u.username, username: u.username, isNew: u.type === null, type: u.type };
+  }
   return api<User>("/auth/pi", { method: "POST" });
 }
 

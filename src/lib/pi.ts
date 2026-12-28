@@ -40,7 +40,8 @@ export async function signIn(
   onIncomplete: (payment: PiPaymentDTO) => void
 ): Promise<PiAuthResult> {
   if (useMocks) {
-    return { accessToken: "mock-token", user: { uid: "mock-uid", username: "tunde" } };
+    // The demo account is picked on the welcome page and read by api/auth.ts
+    return { accessToken: "mock-token", user: { uid: "mock-uid", username: "demo" } };
   }
   if (!(await initPi())) throw new Error("Open Keppa in Pi Browser to sign in.");
   return window.Pi!.authenticate(SCOPES, onIncomplete);

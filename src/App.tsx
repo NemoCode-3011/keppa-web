@@ -28,7 +28,7 @@ export default function App() {
           <Route
             path="/jobs/new"
             element={
-              <RequireAuth>
+              <RequireAuth only="client">
                 <PostJob />
               </RequireAuth>
             }
@@ -50,7 +50,7 @@ export default function App() {
           <Route
             path="/jobs/:id/proposals"
             element={
-              <RequireAuth>
+              <RequireAuth only="client">
                 <Proposals />
               </RequireAuth>
             }
@@ -58,7 +58,7 @@ export default function App() {
           <Route
             path="/proposals/:id"
             element={
-              <RequireAuth>
+              <RequireAuth only="client">
                 <ProposalView />
               </RequireAuth>
             }
@@ -66,7 +66,7 @@ export default function App() {
           <Route
             path="/offers/:id"
             element={
-              <RequireAuth>
+              <RequireAuth only="freelancer">
                 <Offer />
               </RequireAuth>
             }

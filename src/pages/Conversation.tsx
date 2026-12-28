@@ -18,7 +18,7 @@ export default function Conversation() {
   const { id = "" } = useParams();
   const me = useQueryClient().getQueryData<User>(["me"])?.username ?? "";
   const { data: chat, isPending, error } = useConversation(id);
-  const send = useSendMessage(id, me);
+  const send = useSendMessage(id);
   const [text, setText] = useState("");
   const [menu, setMenu] = useState(false);
   const [reporting, setReporting] = useState(false);

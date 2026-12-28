@@ -2,13 +2,15 @@ import { useState } from "react";
 import { Check } from "lucide-react";
 import { Sheet } from "../ui/Sheet";
 import { useSendOffer, type Proposal } from "../../api/hiring";
-import { FEE_PERCENT, MIN_JOB_PI } from "../../lib/rules";
+import { MIN_JOB_PI } from "../../lib/rules";
+import { FEE_PERCENT, feeOn } from "../../lib/fees";
 import { MilestoneEditor } from "./MilestoneEditor";
 import { cents, milestoneProblem, showPi, toIso, type MilestoneDraft } from "../../lib/milestones";
 
 type Props = { proposal: Proposal; open: boolean; onClose: () => void };
 
-const feeCents = (c: number) => Math.round((c * FEE_PERCENT) / 100);
+// The fee in hundredths of a Pi, from the one fee rule in lib/fees.ts
+const feeCents = (c: number) => Math.round(Number(feeOn(c / 100)) * 100);
 
 // The client's offer, filled in from the proposal. They can change the milestones before sending.
 export function OfferSheet({ proposal, open, onClose }: Props) {

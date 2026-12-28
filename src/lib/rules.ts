@@ -14,6 +14,4 @@ export const MAX_STAGES = 5;
 export const RELEASE_AFTER_DAYS = 3; // money auto-releases this long after delivery
 export const REVIEW_AFTER_DAYS = 7; // a paused payment nobody has sorted out goes to Keppa to review
 
-// Keppa's fee, paid by the client on top of each part, so the freelancer
-// gets the full amount. The backend decides the real fee, so this is only for showing it.
-export const FEE_PERCENT = 5;
+// Keppa's fee lives in lib/fees.ts, so it's worked out in one place only.

@@ -1,9 +1,12 @@
 // Mirrors the API contract. If the backend changes a shape, change it here first.
 
+export type AccountType = "freelancer" | "client";
+
 export interface User {
   id: string;
   username: string;
   isNew: boolean; // true on the very first sign-in, so we can issue the passport
+  type: AccountType | null; // chosen once at sign-up, never switched
 }
 
 export interface ApiErrorBody {
@@ -64,13 +67,13 @@ export interface MyPost {
   proposals: number;
 }
 
-// Home, for one mode. Working: your jobs and proposals. Hiring: your hires and posts.
+// Home for one account. Freelancer: your jobs and proposals. Client: your hires and posts.
 export interface Dashboard {
-  mode: "working" | "hiring";
+  type: AccountType;
   passport: PassportSummary;
   held: string; // Pi safe with Keppa in this person's running jobs
   waitingOnYou: WaitingItem[];
   active: JobSummary[]; // your jobs (working) or your hires (hiring)
-  proposals: MyProposal[]; // working only
-  posts: MyPost[]; // hiring only
+  proposals: MyProposal[]; // freelancers only
+  posts: MyPost[]; // clients only
 }

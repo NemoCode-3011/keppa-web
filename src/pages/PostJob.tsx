@@ -9,7 +9,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { SKILLS, usePostJob, type JobPost, type Skill } from "../api/jobBoard";
 import { JobPostCard } from "../components/jobboard/JobPostCard";
 import { share } from "../lib/pi";
-import { FEE_PERCENT, MIN_JOB_PI } from "../lib/rules";
+import { MIN_JOB_PI } from "../lib/rules";
+import { FEE_PERCENT, clientPays } from "../lib/fees";
+import { formatPi } from "../lib/format";
 import type { User } from "../types/models";
 
 // Dates from the date picker look like "2026-12-24"
@@ -33,19 +35,17 @@ const schema = z.object({
 
 type FormValues = z.infer<typeof schema>;
 
-// Whole cents, so 120 + 5% shows as 126, never 125.99999
+// What the client would pay for the whole budget, from the one fee rule in lib/fees.ts
 function withFee(budget: string): string | null {
   if (!priceFormat.test(budget.trim())) return null;
-  const cents = Math.round(Number(budget) * 100);
-  const total = cents + Math.round((cents * FEE_PERCENT) / 100);
-  return (total / 100).toLocaleString("en", { maximumFractionDigits: 2 });
+  return formatPi(clientPays(budget));
 }
 
 // For clients: post a job on the board. No parts here; freelancers suggest those when they apply.
 export default function PostJob() {
   const user = useQueryClient().getQueryData<User>(["me"]);
   const clientName = user?.username ?? "you";
-  const post = usePostJob(clientName);
+  const post = usePostJob();
   const [posted, setPosted] = useState<JobPost | null>(null);
   // Fixed when the page opens, so the preview doesn't change on every keystroke
   const [openedAt] = useState(() => Date.now());

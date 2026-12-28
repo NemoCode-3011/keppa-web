@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
 import { delay } from "./mocks";
+import { currentUser, db, newId, save, type DbConversation } from "./mock/db";
 
 const useMocks = import.meta.env.VITE_USE_MOCKS === "true";
 
@@ -32,32 +33,18 @@ export interface ConversationDetail extends Conversation {
 
 export type ReportReason = "pay_outside" | "scam" | "abuse" | "other";
 
-// ---- mock mode
-const minsAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
-
-const mockConversations: ConversationDetail[] = [
-  {
-    id: "conv-1", jobTitle: "Flyer for my phone repair shop", other: "kola", link: { kind: "proposal", id: "prop-1" }, last: null, unread: true,
-    messages: [
-      { id: "m1", kind: "text", from: "tunde", text: "Hi Kola, can you add a small map to the flyer?", at: minsAgo(30) },
-      { id: "m2", kind: "text", from: "kola", text: "Yes, I can add the map. Same price.", at: minsAgo(2) },
-    ],
-  },
-  {
-    id: "conv-2", jobTitle: "Brand kit for a bakery", other: "ada", link: { kind: "contract", id: "job-1" }, last: null, unread: false,
-    messages: [
-      { id: "m3", kind: "event", from: null, text: "Ada sent you an offer · 900 Pi", event: "offer", at: minsAgo(60 * 26) },
-      { id: "m4", kind: "text", from: "ada", text: "Happy to have you on this. Green and gold, like the old sign.", at: minsAgo(60 * 25) },
-      { id: "m5", kind: "event", from: null, text: "Milestone 1 funded · 300 Pi", event: "fund", at: minsAgo(60 * 24) },
-    ],
-  },
-];
-
-// The list shows the newest message of each conversation
-function summary(c: ConversationDetail): Conversation {
-  const last = c.messages.at(-1);
-  return { ...c, last: last ? { text: last.text, at: last.at, kind: last.kind } : null };
+// ---- mock mode: conversations from the demo records, for whoever is signed in
+function toConversation(c: DbConversation, me: string): ConversationDetail {
+  const last = c.messages.at(-1) ?? null;
+  const seen = c.readAt[me] ?? "";
+  return {
+    id: c.id, jobTitle: c.jobTitle, other: c.members.find((m) => m !== me) ?? c.members[0], link: c.link,
+    last: last ? { text: last.text, at: last.at, kind: last.kind } : null,
+    unread: Boolean(last && last.from !== me && last.at > seen),
+    messages: c.messages,
+  };
 }
+const mine = (me: string) => db().conversations.filter((c) => c.members.includes(me));
 // ---- end of mock mode
 
 export function useConversations() {
@@ -66,7 +53,10 @@ export function useConversations() {
     queryFn: async () => {
       if (useMocks) {
         await delay(300);
-        return mockConversations.map(summary).sort((a, b) => (b.last?.at ?? "").localeCompare(a.last?.at ?? ""));
+        const me = currentUser() ?? "";
+        return mine(me)
+          .map((c) => toConversation(c, me) as Conversation)
+          .sort((a, b) => (b.last?.at ?? "").localeCompare(a.last?.at ?? ""));
       }
       return api<Conversation[]>("/conversations");
     },
@@ -81,10 +71,12 @@ export function useConversation(id: string) {
     queryFn: async () => {
       if (useMocks) {
         await delay(200);
-        const c = mockConversations.find((x) => x.id === id);
+        const me = currentUser() ?? "";
+        const c = mine(me).find((x) => x.id === id);
         if (!c) throw new Error("not_found");
-        c.unread = false;
-        return structuredClone(summary(c) as ConversationDetail);
+        c.readAt[me] = new Date().toISOString();
+        save();
+        return structuredClone(toConversation(c, me));
       }
       return api<ConversationDetail>(`/conversations/${id}/messages`);
     },
@@ -93,14 +85,17 @@ export function useConversation(id: string) {
   });
 }
 
-export function useSendMessage(id: string, me: string) {
+export function useSendMessage(id: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (text: string) => {
       if (useMocks) {
         await delay(250);
-        const c = mockConversations.find((x) => x.id === id);
-        c?.messages.push({ id: "m" + Date.now(), kind: "text", from: me, text, at: new Date().toISOString() });
+        const me = currentUser() ?? "";
+        const c = mine(me).find((x) => x.id === id);
+        c?.messages.push({ id: newId("m"), kind: "text", from: me, text, at: new Date().toISOString() });
+        if (c) c.readAt[me] = new Date().toISOString();
+        save();
         return;
       }
       await api(`/conversations/${id}/messages`, { method: "POST", body: { body: text } });
@@ -118,13 +113,15 @@ export function useOpenConversation() {
     mutationFn: async (input: { kind: "proposal" | "contract"; id: string; other: string; jobTitle: string }): Promise<string> => {
       if (useMocks) {
         await delay(200);
-        const found = mockConversations.find((c) => c.link.kind === input.kind && c.link.id === input.id);
+        const me = currentUser() ?? "";
+        const found = mine(me).find((c) => c.link.kind === input.kind && c.link.id === input.id);
         if (found) return found.id;
-        const c: ConversationDetail = {
-          id: "conv-" + Date.now(), jobTitle: input.jobTitle, other: input.other,
-          link: { kind: input.kind, id: input.id }, last: null, unread: false, messages: [],
+        const c: DbConversation = {
+          id: newId("cv"), jobTitle: input.jobTitle, members: [me, input.other],
+          link: { kind: input.kind, id: input.id }, messages: [], readAt: {},
         };
-        mockConversations.unshift(c);
+        db().conversations.unshift(c);
+        save();
         return c.id;
       }
       const res = await api<{ id: string }>("/conversations", { method: "POST", body: { kind: input.kind, id: input.id } });
@@ -138,6 +135,11 @@ export function useReport() {
     mutationFn: async (input: { username: string; conversationId: string; reason: ReportReason; details: string }) => {
       if (useMocks) {
         await delay(400);
+        db().reports.push({
+          id: newId("rp"), by: currentUser() ?? "", about: input.username, conversationId: input.conversationId,
+          reason: input.reason, details: input.details, at: new Date().toISOString(),
+        });
+        save();
         return;
       }
       await api("/reports", { method: "POST", body: input });

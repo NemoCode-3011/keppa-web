@@ -4,6 +4,8 @@ import { useSignIn } from "../../api/auth";
 import { canUsePi } from "../../lib/pi";
 import type { User } from "../../types/models";
 import { HowItWorks } from "./HowItWorks";
+import { DemoPicker } from "../demo/DemoPicker";
+import { currentUser } from "../../api/mock/db";
 
 // One row in the holder block
 function Detail({ label, value }: { label: string; value: string }) {
@@ -73,7 +75,17 @@ export function PassportCover() {
     };
   }, []);
 
+  // Mock mode: pick a demo account first, the way Pi would ask who you are
+  const [picking, setPicking] = useState(false);
   function handleSignIn() {
+    if (import.meta.env.VITE_USE_MOCKS === "true" && !currentUser() && (canUsePi())) {
+      setPicking(true);
+      return;
+    }
+    signInNow();
+  }
+
+  function signInNow() {
     signIn.mutate(undefined, {
       onSuccess: (signedIn) => {
         setUser(signedIn);
@@ -304,6 +316,14 @@ export function PassportCover() {
         </div>
       </div>
 
+      <DemoPicker
+        open={picking}
+        onClose={() => setPicking(false)}
+        onPicked={() => {
+          setPicking(false);
+          signInNow();
+        }}
+      />
       <HowItWorks
         open={showHow !== null}
         who={showHow ?? "freelancer"}

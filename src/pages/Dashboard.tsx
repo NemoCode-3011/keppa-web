@@ -4,8 +4,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Briefcase, ChevronRight, FilePlus2 } from "lucide-react";
 import { useDashboard } from "../api/jobs";
 import { useMyOffers } from "../api/hiring";
-import { useMyProfile, useSaveProfile, type Mode } from "../api/profile";
 import { hasToken, setToken } from "../api/client";
+import { resetDemo, setCurrentUser } from "../api/mock/db";
 import { formatPi, timeAgo } from "../lib/format";
 import { EmptyPassportCard, PassportCard } from "../components/passport/PassportCard";
 import { recordLine } from "../lib/passport";
@@ -13,7 +13,7 @@ import { WaitingCard } from "../components/job/WaitingCard";
 import { JobRow } from "../components/job/JobRow";
 import { Logo } from "../components/ui/Logo";
 import { SideNav, TabBar } from "../components/layout/TabBar";
-import type { Dashboard as DashboardData, MyProposal, User } from "../types/models";
+import type { AccountType, Dashboard as DashboardData, MyProposal, User } from "../types/models";
 
 const useMocks = import.meta.env.VITE_USE_MOCKS === "true";
 
@@ -25,6 +25,8 @@ function AvatarMenu({ user, light = false }: { user: User; light?: boolean }) {
 
   function signOut() {
     setToken(null);
+    // Demo mode: forget this tab's demo account, so the next sign-in asks again
+    setCurrentUser(null);
     queryClient.clear();
     navigate("/", { replace: true });
   }
@@ -60,6 +62,18 @@ function AvatarMenu({ user, light = false }: { user: User; light?: boolean }) {
             <Link to="/me" className="block px-3 py-3 text-sm font-semibold">
               My passport
             </Link>
+            {useMocks && (
+              <button
+                type="button"
+                onClick={() => {
+                  resetDemo();
+                  window.location.reload();
+                }}
+                className="block w-full border-t border-line px-3 py-3 text-left text-sm"
+              >
+                Reset the demo
+              </button>
+            )}
             <button
               type="button"
               onClick={signOut}
@@ -74,30 +88,9 @@ function AvatarMenu({ user, light = false }: { user: User; light?: boolean }) {
   );
 }
 
-// Working or Hiring. Saved on the profile, so Home opens the same way next time.
-function ModeSwitch({ mode, onChange, dark = false }: { mode: Mode; onChange: (m: Mode) => void; dark?: boolean }) {
-  return (
-    <div role="group" aria-label="Show" className={`grid grid-cols-2 rounded-full p-1 ${dark ? "bg-white/10" : "bg-[#E9E6DC]"}`}>
-      {(["working", "hiring"] as const).map((m) => (
-        <button
-          key={m}
-          type="button"
-          aria-pressed={mode === m}
-          onClick={() => onChange(m)}
-          className={`rounded-full py-2 text-[13px] ${
-            mode === m ? (dark ? "bg-paper font-bold text-ink" : "bg-ink font-bold text-paper") : dark ? "text-[#C9D6CF]" : "text-[#4F5F57]"
-          }`}
-        >
-          {m === "working" ? "Working" : "Hiring"}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-// The card at the top: your passport when working, the money you've put in when hiring
+// The card at the top: your passport for freelancers, the money you've put in for clients
 function TopCard({ data, username }: { data: DashboardData; username: string }) {
-  if (data.mode === "working") {
+  if (data.type === "freelancer") {
     return data.passport.count === 0 && data.active.length === 0 ? (
       <EmptyPassportCard />
     ) : (
@@ -141,7 +134,7 @@ const PROPOSAL_TAG: Record<MyProposal["status"], { label: string; className: str
 // Everything on Home below the top card, for one mode. Empty sections don't show at all.
 function Sections({ data }: { data: DashboardData }) {
   const { data: offers } = useMyOffers();
-  const working = data.mode === "working";
+  const working = data.type === "freelancer";
   const nothing =
     data.waitingOnYou.length === 0 &&
     data.active.length === 0 &&
@@ -252,7 +245,7 @@ function Sections({ data }: { data: DashboardData }) {
 }
 
 // Laptops only: the green side panel with you, the switch and the money
-function LaptopCover({ user, data, mode, onMode }: { user: User; data?: DashboardData; mode: Mode; onMode: (m: Mode) => void }) {
+function LaptopCover({ user, data, type }: { user: User; data?: DashboardData; type: AccountType }) {
   return (
     <aside className="relative hidden h-dvh w-125 shrink-0 flex-col bg-[radial-gradient(ellipse_80%_60%_at_30%_70%,#17543F_0%,transparent_70%),linear-gradient(180deg,#0E3B2E,#0A2C22)] px-14 py-11 text-paper lg:flex">
       <div className="pointer-events-none absolute inset-4.5 rounded-[14px] border border-lime/20" />
@@ -270,9 +263,7 @@ function LaptopCover({ user, data, mode, onMode }: { user: User; data?: Dashboar
 
       <div className="relative mt-auto">
         <p className="text-[22px] font-semibold text-paper/85">Hi, {user.username}</p>
-        <div className="mt-5 max-w-xs">
-          <ModeSwitch mode={mode} onChange={onMode} dark />
-        </div>
+        <p className="mt-1 text-[15px] text-paper/60">{type === "freelancer" ? "Freelancer account" : "Client account"}</p>
 
         {data && Number(data.held) === 0 && (
           // A giant "0" reads as broken, so say it in words until there's money
@@ -280,7 +271,7 @@ function LaptopCover({ user, data, mode, onMode }: { user: User; data?: Dashboar
             <p className="mt-7 text-[15px] text-paper/60">Safe with Keppa</p>
             <p className="mt-1 text-[34px] font-extrabold leading-tight">Nothing held yet</p>
             <p className="mt-3 text-[15px] text-paper/80">
-              {mode === "working"
+              {type === "freelancer"
                 ? "When a client funds a milestone for you, it shows here."
                 : "When you fund a milestone, Keppa holds it here until you approve the work."}
             </p>
@@ -293,7 +284,7 @@ function LaptopCover({ user, data, mode, onMode }: { user: User; data?: Dashboar
               {formatPi(data.held)}
               <span className="ml-3 text-[44px] tracking-normal text-lime">Pi</span>
             </p>
-            {mode === "working" ? (
+            {type === "freelancer" ? (
               <Link to="/me" className="mt-4 block text-[15px] text-paper/80">
                 {recordLine(data.passport)} ›
               </Link>
@@ -304,10 +295,10 @@ function LaptopCover({ user, data, mode, onMode }: { user: User; data?: Dashboar
         )}
 
         <Link
-          to={mode === "working" ? "/jobs" : "/jobs/new"}
+          to={type === "freelancer" ? "/jobs" : "/jobs/new"}
           className="mt-10 flex h-13 items-center justify-center rounded-btn bg-paper font-bold text-ink active:scale-[0.98]"
         >
-          {mode === "working" ? "Find work" : "Post a job"}
+          {type === "freelancer" ? "Find work" : "Post a job"}
         </Link>
       </div>
     </aside>
@@ -317,21 +308,19 @@ function LaptopCover({ user, data, mode, onMode }: { user: User; data?: Dashboar
 export default function Dashboard() {
   const queryClient = useQueryClient();
   const user = queryClient.getQueryData<User>(["me"]);
-  const { data: profile } = useMyProfile();
-  const saveProfile = useSaveProfile();
-  // Until the profile loads, assume working: most people on Pi are looking for work
-  const mode: Mode = profile?.mode ?? "working";
-  const { data, isPending, error, refetch } = useDashboard(mode);
+  const { data, isPending, error, refetch } = useDashboard();
+  // Fixed at sign-up, so there's nothing to switch
+  const type: AccountType = user?.type ?? "freelancer";
 
   // No sign-in yet (or the page was reloaded): back to the welcome page
   if (!hasToken() && !useMocks) return <Navigate to="/" replace />;
   if (!user) return <Navigate to="/" replace />;
-
-  const switchMode = (m: Mode) => saveProfile.mutate({ mode: m });
+  // Picked nothing yet: finish signing up first
+  if (!user.type) return <Navigate to="/start" replace />;
 
   return (
     <div className="min-h-dvh bg-paper text-ink lg:flex lg:h-dvh lg:overflow-hidden">
-      <LaptopCover user={user} data={data} mode={mode} onMode={switchMode} />
+      <LaptopCover user={user} data={data} type={type} />
 
       {/* min-w-0 lets this side shrink with the window instead of running off the edge */}
       <main className="mx-auto max-w-md px-3.5 pb-28 pt-5 lg:mx-0 lg:h-dvh lg:min-w-0 lg:max-w-none lg:flex-1 lg:overflow-y-auto lg:px-16 lg:pb-12 lg:pt-24">
@@ -342,9 +331,6 @@ export default function Dashboard() {
               <h1 className="text-xl font-bold">Hi, {user.username}</h1>
               <AvatarMenu user={user} />
             </header>
-            <div className="mt-3">
-              <ModeSwitch mode={mode} onChange={switchMode} />
-            </div>
             {data && (
               <div className="mt-3">
                 <TopCard data={data} username={user.username} />

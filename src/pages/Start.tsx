@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { useNavigate } from "react-router";
+import { Navigate, useNavigate } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, Check, Code, Ellipsis, Megaphone, Palette, PenLine, Video, type LucideIcon } from "lucide-react";
+import { ArrowRight, Check, Code, Ellipsis, Megaphone, Palette, PenLine, Video, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { SKILLS, type Skill } from "../api/jobBoard";
 import { useSaveProfile } from "../api/profile";
-import type { User } from "../types/models";
+import type { AccountType, User } from "../types/models";
+import { ConfirmSheet } from "../components/job/ConfirmSheet";
 
 // What each skill covers, so people know where they fit
 const SKILL_INFO: Record<Skill, { hint: string; Icon: LucideIcon }> = {
@@ -18,7 +19,7 @@ const SKILL_INFO: Record<Skill, { hint: string; Icon: LucideIcon }> = {
 };
 
 // Shown once, right after someone's very first sign-in.
-// Step 1: find work or hire. Step 2 (find work only): pick your skills.
+// Step 1: freelancer or client, which can't be changed later. Step 2 (freelancers): pick your skills.
 export default function Start() {
   const navigate = useNavigate();
   const user = useQueryClient().getQueryData<User>(["me"]);
@@ -26,9 +27,23 @@ export default function Start() {
   const [step, setStep] = useState<"choose" | "skills">("choose");
   const [picked, setPicked] = useState<Skill[]>([]);
   const [otherSkill, setOtherSkill] = useState("");
+  // Asked before saving, because the account type is fixed once it's chosen
+  const [confirming, setConfirming] = useState<AccountType | null>(null);
+  // Already chose on an earlier visit: nothing to do here
+  const [alreadyChosen] = useState(() => Boolean(user?.type));
 
-  function hire() {
-    save.mutate({ mode: "hiring" }, { onSuccess: () => navigate("/jobs/new", { replace: true }), onError: failed });
+  function choose(type: AccountType) {
+    save.mutate(
+      { type },
+      {
+        onSuccess: () => {
+          setConfirming(null);
+          if (type === "freelancer") setStep("skills");
+          else navigate("/home", { replace: true });
+        },
+        onError: failed,
+      },
+    );
   }
 
   function toggle(skill: Skill) {
@@ -38,7 +53,7 @@ export default function Start() {
   function showJobs() {
     const skills = picked;
     save.mutate(
-      { mode: "working", skills, otherSkill: skills.includes("Other") ? otherSkill.trim() : "" },
+      { skills, otherSkill: skills.includes("Other") ? otherSkill.trim() : "" },
       { onSuccess: () => navigate("/jobs", { replace: true }), onError: failed },
     );
   }
@@ -46,6 +61,8 @@ export default function Start() {
   function failed() {
     toast("Couldn't save that. Try again.");
   }
+
+  if (alreadyChosen) return <Navigate to="/home" replace />;
 
   return (
     <div className="min-h-dvh bg-paper text-ink">
@@ -61,7 +78,7 @@ export default function Start() {
 
             <button
               type="button"
-              onClick={() => setStep("skills")}
+              onClick={() => setConfirming("freelancer")}
               className="mt-6 flex w-full items-center justify-between gap-4 rounded-[20px] bg-ink p-[18px] text-left text-paper active:scale-[0.99]"
             >
               <span>
@@ -77,7 +94,7 @@ export default function Start() {
 
             <button
               type="button"
-              onClick={hire}
+              onClick={() => setConfirming("client")}
               disabled={save.isPending}
               className="mt-2.5 flex w-full items-center justify-between gap-4 rounded-[20px] bg-white p-[18px] text-left active:scale-[0.99]"
             >
@@ -92,13 +109,11 @@ export default function Start() {
               </span>
             </button>
 
-            <p className="mt-[18px] text-center text-xs text-[#6F7C75]">Pick one to start. You can do both.</p>
+            <p className="mt-[18px] text-center text-xs text-[#6F7C75]">Pick the one that fits. It can't be changed later.</p>
           </>
         ) : (
           <>
-            <button type="button" onClick={() => setStep("choose")} className="flex items-center gap-1.5 text-[13px] text-[#4F5F57]">
-              <ArrowLeft size={15} aria-hidden /> Back
-            </button>
+            <p className="text-[13px] text-[#4F5F57]">Freelancer account</p>
             <h1 className="mt-3.5 text-[44px] font-extrabold uppercase leading-[0.9] font-stretch-[62%] lg:text-[72px]">
               What do
               <br />
@@ -159,6 +174,20 @@ export default function Start() {
           </>
         )}
       </div>
+
+      <ConfirmSheet
+        open={confirming !== null}
+        onClose={() => setConfirming(null)}
+        title={confirming === "client" ? "Create a client account?" : "Create a freelancer account?"}
+        body={
+          confirming === "client"
+            ? "You'll post jobs and hire freelancers. Client accounts can't apply for jobs, and you can't change this later."
+            : "You'll find jobs and send proposals. Freelancer accounts can't post jobs, and you can't change this later."
+        }
+        confirm={confirming === "client" ? "Yes, I'm a client" : "Yes, I'm a freelancer"}
+        pending={save.isPending}
+        onConfirm={() => confirming && choose(confirming)}
+      />
     </div>
   );
 }

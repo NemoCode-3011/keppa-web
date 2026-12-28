@@ -4,6 +4,8 @@ import { toast } from "sonner";
 import { Logo } from "../ui/Logo";
 import { KeppaQR } from "../ui/KeppaQR";
 import { HowItWorks } from "./HowItWorks";
+import { DemoPicker } from "../demo/DemoPicker";
+import { currentUser } from "../../api/mock/db";
 import { canUsePi } from "../../lib/pi";
 import { useSignIn } from "../../api/auth";
 
@@ -46,7 +48,17 @@ export function LaptopWelcome() {
   const [showHow, setShowHow] = useState<"freelancer" | "client" | null>(null);
 
   // In the Pi Browser we sign in. Anywhere else we show a QR to open Keppa on the phone.
+  // Mock mode: pick a demo account first, the way Pi would ask who you are
+  const [picking, setPicking] = useState(false);
   function handleCta() {
+    if (import.meta.env.VITE_USE_MOCKS === "true" && !currentUser() && (canUsePi())) {
+      setPicking(true);
+      return;
+    }
+    signInNow();
+  }
+
+  function signInNow() {
     if (!inPi) {
       setShowQr((open) => !open);
       return;
@@ -184,6 +196,14 @@ export function LaptopWelcome() {
         </main>
       </div>
 
+      <DemoPicker
+        open={picking}
+        onClose={() => setPicking(false)}
+        onPicked={() => {
+          setPicking(false);
+          signInNow();
+        }}
+      />
       <HowItWorks
         open={showHow !== null}
         who={showHow ?? "freelancer"}

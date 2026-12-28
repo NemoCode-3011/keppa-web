@@ -1,27 +1,95 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
 import { startPayment } from "../lib/pi";
-import { delay, mockEmpty, mockHiring, mockWorking } from "./mocks";
-import type { Dashboard, Role } from "../types/models";
+import { delay } from "./mocks";
+import { addEvent, currentUser, db, named, save, type DbContract } from "./mock/db";
+import { formatPi } from "../lib/format";
+import type { Dashboard, JobSummary, MyProposal, Role, WaitingItem } from "../types/models";
 
 const useMocks = import.meta.env.VITE_USE_MOCKS === "true";
 
-async function getDashboard(mode: Dashboard["mode"]): Promise<Dashboard> {
-  if (useMocks) {
-    await delay();
-    // VITE_MOCK_USER=new shows a brand-new user, anything else a regular one
-    if (import.meta.env.VITE_MOCK_USER === "new") return mockEmpty(mode);
-    return mode === "hiring" ? mockHiring : mockWorking;
-  }
-  return api<Dashboard>(`/me/dashboard?mode=${mode}`);
+// ---- mock mode: Home, worked out from the demo records for whoever is signed in
+const sumAmounts = (stages: JobStage[], statuses: StageStatus[]) =>
+  (stages.filter((s) => statuses.includes(s.status)).reduce((n, s) => n + Math.round(Number(s.amount) * 100), 0) / 100).toFixed(7);
+const HELD: StageStatus[] = ["in_progress", "delivered", "flagged", "refund_requested"];
+const currentStage = (c: DbContract) => c.stages.find((s) => s.status !== "paid" && s.status !== "refunded");
+
+function summary(c: DbContract, me: string): JobSummary {
+  const client = c.client === me;
+  return {
+    id: c.id, title: c.title, total: sumAmounts(c.stages, ["upcoming", "awaiting_payment", ...HELD, "paid"]),
+    role: client ? "client" : "freelancer", otherPerson: named(client ? c.freelancer : c.client),
+    stagesPaid: c.stages.filter((s) => s.status === "paid").length,
+    stagesWaiting: c.stages.filter((s) => s.status === "delivered").length,
+    stagesTotal: c.stages.length,
+  };
 }
 
-// Home for one mode. Each mode is cached on its own, so switching back is instant.
-export function useDashboard(mode: Dashboard["mode"]) {
+function mockDashboard(): Dashboard {
+  const data = db();
+  const me = currentUser() ?? "";
+  const user = data.users[me];
+  const type = user?.type ?? "freelancer";
+  const mine = data.contracts.filter((c) => (type === "client" ? c.client === me : c.freelancer === me) && c.status !== "cancelled");
+
+  const waitingOnYou: WaitingItem[] = [];
+  for (const c of mine) {
+    const s = currentStage(c);
+    if (!s) continue;
+    const action =
+      type === "client"
+        ? s.status === "awaiting_payment" ? "fund" : s.status === "delivered" ? "check" : null
+        : s.status === "in_progress" || s.status === "flagged" ? "send" : null;
+    if (!action) continue;
+    waitingOnYou.push({
+      jobId: c.id, stageNumber: s.number, action, jobTitle: c.title, stageTitle: s.title,
+      otherPerson: named(type === "client" ? c.freelancer : c.client), amount: s.amount,
+      startedAt: s.deliveredAt ?? new Date().toISOString(), dueAt: action === "check" ? s.releaseAt ?? s.dueAt : s.dueAt,
+    });
+  }
+
+  const proposalStatus: Record<string, MyProposal["status"]> = { pending: "sent", offered: "offer", hired: "hired", declined: "declined" };
+  const jobTitle = (id: string) => data.posts.find((p) => p.id === id)?.title ?? "";
+
+  return {
+    type,
+    passport: {
+      view: type, count: type === "client" ? user?.clientPaidJobs ?? 0 : user?.jobsPaid ?? 0,
+      onTimeRate: user?.onTimeRate ?? 0, trustCount: user?.vouches.length ?? 0, verified: user?.verified ?? false,
+    },
+    held: (mine.reduce((n, c) => n + Math.round(Number(sumAmounts(c.stages, HELD)) * 100), 0) / 100).toFixed(7),
+    waitingOnYou,
+    active: mine.filter((c) => c.status === "active").map((c) => summary(c, me)),
+    proposals:
+      type === "freelancer"
+        ? data.proposals
+            .filter((p) => p.freelancer === me && p.status !== "hired")
+            .map((p) => ({ id: p.id, jobId: p.jobId, jobTitle: jobTitle(p.jobId), total: p.total, status: proposalStatus[p.status] }))
+        : [],
+    posts:
+      type === "client"
+        ? data.posts
+            .filter((p) => p.client === me && p.status === "open")
+            .map((p) => ({ id: p.id, title: p.title, budget: p.budget, postedAt: p.postedAt, proposals: data.proposals.filter((x) => x.jobId === p.id).length }))
+        : [],
+  };
+}
+// ---- end of mock mode
+
+async function getDashboard(): Promise<Dashboard> {
+  if (useMocks) {
+    await delay();
+    return mockDashboard();
+  }
+  return api<Dashboard>("/me/dashboard");
+}
+
+// Home for the signed-in account
+export function useDashboard() {
   return useQuery({
-    queryKey: ["dashboard", mode],
-    queryFn: () => getDashboard(mode),
-    refetchInterval: 60_000, // keep the countdowns and statuses fresh
+    queryKey: ["dashboard"],
+    queryFn: getDashboard,
+    refetchInterval: useMocks ? 5000 : 60_000, // keep the countdowns and statuses fresh
   });
 }
 
@@ -84,30 +152,22 @@ export interface JobDetail {
   allowedActions: JobAction[];
 }
 
-// ---- Mock mode: one job you can walk through. Set VITE_MOCK_ROLE=client to see the client side.
-const mockRole: Role = import.meta.env.VITE_MOCK_ROLE === "client" ? "client" : "freelancer";
+// ---- mock mode: contracts from the demo records, seen from whichever side is signed in
 const days = (d: number) => new Date(Date.now() + d * 86_400_000).toISOString();
-// The client starts at "fund milestone 1"; the freelancer starts with it already funded,
-// so both sides can be walked through on their own.
-const mockJob: JobDetail = {
-  id: "job-1",
-  title: "Brand kit for a bakery",
-  role: mockRole,
-  otherPerson: mockRole === "client" ? "Tunde" : "Ada",
-  status: "active",
-  total: "900.0000000",
-  paidOut: "0",
-  held: mockRole === "client" ? "0" : "300.0000000",
-  stages: [
-    { id: "ms-1", number: 1, title: "Logo", amount: "300.0000000", fee: "15.0000000", dueAt: days(7), status: mockRole === "client" ? "awaiting_payment" : "in_progress" },
-    { id: "ms-2", number: 2, title: "Colours and fonts", amount: "200.0000000", fee: "10.0000000", dueAt: days(12), status: "upcoming" },
-    { id: "ms-3", number: 3, title: "Menu design", amount: "400.0000000", fee: "20.0000000", dueAt: days(19), status: "upcoming" },
-  ],
-  allowedActions: [],
-};
+
+function toDetail(c: DbContract, me: string): JobDetail {
+  const role: Role = c.client === me ? "client" : "freelancer";
+  return withActions({
+    id: c.id, title: c.title, role, otherPerson: named(role === "client" ? c.freelancer : c.client),
+    status: c.status === "done" ? "done" : c.status === "cancelled" ? "cancelled" : "active",
+    total: sumAmounts(c.stages, ["upcoming", "awaiting_payment", ...HELD, "paid"]),
+    paidOut: sumAmounts(c.stages, ["paid"]), held: sumAmounts(c.stages, HELD),
+    stages: structuredClone(c.stages), allowedActions: [],
+  }, c.reviewed);
+}
 
 // Work out the buttons the same way the backend should, so mock mode behaves like the real thing
-function withActions(job: JobDetail): JobDetail {
+function withActions(job: JobDetail, reviewed: boolean): JobDetail {
   const current = job.stages.find((s) => s.status !== "paid" && s.status !== "refunded");
   const actions: JobAction[] = [];
   if (job.role === "freelancer") {
@@ -125,77 +185,64 @@ function withActions(job: JobDetail): JobDetail {
     actions.push("release");
   } else if (current?.status === "delivered") {
     actions.push("approve", "flag");
-  } else if (job.status === "done" && !mockVouched) {
+  } else if (job.status === "done" && !reviewed) {
     actions.push("vouch");
   }
   return { ...job, allowedActions: actions };
 }
 
-let mockVouched = false;
-
-// Mock mode plays the other person, a few seconds after you act, so each side can be walked through alone:
-// as the client, Tunde sends the logo after you fund it; as the freelancer, Ada pauses it after you send it.
-let mockLastMove = 0;
-function mockOtherSide() {
-  if (Date.now() - mockLastMove < 5000) return;
-  const current = mockJob.stages.find((s) => s.status !== "paid" && s.status !== "refunded");
-  if (!current) return;
-  if (mockRole === "client" && current.status === "in_progress") {
-    Object.assign(current, {
-      status: "delivered",
-      note: "Here's the logo in green and gold, with a white version for dark backgrounds.",
-      deliveredAt: days(0),
-      releaseAt: days(3),
-    });
-  }
-  if (mockRole === "freelancer" && current.status === "delivered" && !current.holdReason) {
-    Object.assign(current, { status: "flagged", holdReason: "The colours are wrong. We asked for green and gold.", reviewAt: days(7) });
-  }
+// After a milestone closes (paid or refunded), the next one waits for the client to fund it
+function moveOn(c: DbContract) {
+  const next = c.stages.find((s) => s.status === "upcoming");
+  if (next) next.status = "awaiting_payment";
+  else if (c.stages.every((s) => s.status === "paid" || s.status === "refunded")) c.status = "done";
 }
 
-async function mockAction(stageNumber: number, action: JobAction, note?: string) {
+async function mockAction(jobId: string, stageNumber: number, action: JobAction, note?: string) {
   await delay(600);
-  mockLastMove = Date.now();
-  if (action === "vouch") {
-    mockVouched = true;
-    return;
+  const c = db().contracts.find((x) => x.id === jobId);
+  if (!c) throw new Error("not_found");
+  const members: [string, string] = [c.client, c.freelancer];
+  const link = { kind: "contract" as const, id: c.id };
+  const say = (text: string, kind: "fund" | "pay" | "pause" | "refund") => addEvent(members, c.title, link, text, kind);
+
+  if (action === "vouch") c.reviewed = true;
+  if (action === "cancel") c.status = "cancelled";
+  const stage = c.stages.find((s) => s.number === stageNumber);
+  if (stage) {
+    const amount = `${formatPi(stage.amount)} Pi`;
+    if (action === "fund") {
+      stage.status = "in_progress";
+      say(`Milestone ${stage.number} funded · ${amount}`, "fund");
+    }
+    if (action === "deliver") Object.assign(stage, { status: "delivered", note, deliveredAt: days(0), releaseAt: days(3), holdReason: undefined });
+    if (action === "approve" || action === "release") {
+      Object.assign(stage, { status: "paid", paidAt: days(0) });
+      say(`${named(c.client)} paid ${named(c.freelancer)} ${amount} for milestone ${stage.number}`, "pay");
+      moveOn(c);
+    }
+    if (action === "flag") {
+      Object.assign(stage, { status: "flagged", holdReason: note, reviewAt: days(7) });
+      say(`${named(c.client)} paused milestone ${stage.number}`, "pause");
+    }
+    if (action === "request_refund") stage.status = "refund_requested";
+    if (action === "decline_refund") stage.inReview = true;
+    if (action === "accept_refund") {
+      stage.status = "refunded";
+      say(`${amount} refunded to ${named(c.client)}`, "refund");
+      moveOn(c);
+    }
   }
-  const stage = mockJob.stages.find((s) => s.number === stageNumber);
-  if (!stage) return;
-  if (action === "fund") {
-    Object.assign(stage, { status: "in_progress" });
-    mockJob.held = String(Number(mockJob.held) + Number(stage.amount));
-  }
-  if (action === "deliver") Object.assign(stage, { status: "delivered", note, deliveredAt: days(0), releaseAt: days(3), holdReason: undefined });
-  if (action === "approve" || action === "release") {
-    Object.assign(stage, { status: "paid", paidAt: days(0) });
-    // The next milestone now waits for the client to fund it
-    const next = mockJob.stages.find((s) => s.status === "upcoming");
-    if (next) next.status = mockRole === "client" ? "awaiting_payment" : "in_progress";
-    const paid = mockJob.stages.filter((s) => s.status === "paid").reduce((n, s) => n + Number(s.amount), 0);
-    const held = mockJob.stages.filter((s) => ["in_progress", "delivered", "flagged", "refund_requested"].includes(s.status)).reduce((n, s) => n + Number(s.amount), 0);
-    mockJob.paidOut = String(paid);
-    mockJob.held = String(held);
-    if (!next) mockJob.status = "done";
-  }
-  if (action === "flag") Object.assign(stage, { status: "flagged", holdReason: note, reviewAt: days(7) });
-  if (action === "request_refund") Object.assign(stage, { status: "refund_requested" });
-  if (action === "decline_refund") Object.assign(stage, { inReview: true });
-  if (action === "accept_refund") {
-    Object.assign(stage, { status: "refunded" });
-    mockJob.held = String(Number(mockJob.held) - Number(stage.amount));
-    // The next milestone goes on as normal
-    const next = mockJob.stages.find((s) => s.status === "upcoming");
-    if (next) next.status = mockRole === "client" ? "awaiting_payment" : "in_progress";
-  }
+  save();
 }
 // ---- end of mock mode
 
 async function getJob(id: string): Promise<JobDetail> {
   if (useMocks) {
     await delay();
-    mockOtherSide();
-    return withActions(structuredClone(mockJob));
+    const c = db().contracts.find((x) => x.id === id);
+    if (!c) throw new Error("not_found");
+    return toDetail(c, currentUser() ?? "");
   }
   return api<JobDetail>(`/jobs/${id}`);
 }
@@ -211,7 +258,7 @@ export function useJobAction(jobId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ stage, action, note }: ActionInput) => {
-      if (useMocks) return mockAction(stage, action, note);
+      if (useMocks) return mockAction(jobId, stage, action, note);
       // Job-wide actions go to /jobs/:id/..., the rest to one part of the job
       const jobWide = action === "nudge" || action === "cancel" || action === "vouch";
       const path = jobWide ? `/jobs/${jobId}/${action}` : `/jobs/${jobId}/stages/${stage}/${action}`;
@@ -250,7 +297,7 @@ export function fundMilestone(job: JobDetail, stage: JobStage, onStep: (step: Pa
             resolve();
           };
           if (useMocks) {
-            mockAction(stage.number, "fund").then(finish);
+            mockAction(job.id, stage.number, "fund").then(finish, reject);
             return;
           }
           // If this fails, the money may already have moved, so the screen must not suggest paying again
