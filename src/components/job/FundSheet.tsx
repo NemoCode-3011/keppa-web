@@ -12,7 +12,8 @@ type Props = { open: boolean; onClose: () => void; job: JobDetail; stage: JobSta
 const inSentence = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 const plus = (a: string, b: string) => String(Math.round((Number(a) + Number(b)) * 100) / 100);
 
-// The client pays for one milestone. Keppa holds it until they approve the work.
+// The client pays for one milestone. Keppa holds it until they approve the work,
+// or it pays out by itself 3 days after delivery if they don't reply.
 export function FundSheet({ open, onClose, job, stage, onFunded }: Props) {
   const [step, setStep] = useState<PayStep>("idle");
   const [error, setError] = useState<{ message: string; afterSigning: boolean } | null>(null);

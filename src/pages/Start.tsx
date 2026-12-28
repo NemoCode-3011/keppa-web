@@ -101,7 +101,7 @@ export default function Start() {
               <span>
                 <span className="block text-[20px] font-bold leading-tight">I'm a client, hiring for a project</span>
                 <span className="mt-1 block text-[13px] leading-snug text-[#4F5F57]">
-                  Post a job. Pay only for work you approve.
+                  Post a job and fund one milestone at a time. Keppa holds each payment.
                 </span>
               </span>
               <span className="flex size-[42px] shrink-0 items-center justify-center rounded-full border-[1.5px] border-ink">

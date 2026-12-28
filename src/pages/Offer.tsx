@@ -55,7 +55,7 @@ export default function Offer() {
           </h1>
           <p className="mt-3 text-[15px] text-[#3F5148]">
             {isClient
-              ? `Fund milestone 1 so @${other} can start. Keppa holds it until you approve the work.`
+              ? `Fund milestone 1 so @${other} can start. Keppa holds it until you approve the work, or ${RELEASE_AFTER_DAYS} days pass with no reply.`
               : `@${other} funds milestone 1 next. We'll tell you when the money is in, so you can start.`}
           </p>
           <Link to={`/contracts/${offer.contractId}`} className="mt-6 flex h-12 items-center justify-center rounded-full bg-ink font-semibold text-paper">
