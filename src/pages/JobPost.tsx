@@ -141,11 +141,10 @@ function Action({ job, signedIn, onApply }: { job: JobPostDetail; signedIn: bool
     );
   }
   if (job.isMine) {
-    // The proposals list is the next screen to build; until then this just says how many came in
     return (
-      <p className="py-3 text-center text-sm text-[#3F5148]">
-        This is your job · {job.applicants} proposal{job.applicants === 1 ? "" : "s"} so far
-      </p>
+      <Link to={`/jobs/${job.id}/proposals`} className={`${button} bg-ink text-paper`}>
+        See proposals ({job.applicants})
+      </Link>
     );
   }
   if (job.myProposalId) {

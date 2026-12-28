@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useDashboard } from "../api/jobs";
+import { useMyOffers } from "../api/hiring";
 import { hasToken, setToken } from "../api/client";
 import { formatPi } from "../lib/format";
 import { PassportCard, EmptyPassportCard, recordLine } from "../components/passport/PassportCard";
@@ -181,6 +182,8 @@ export default function Dashboard() {
             </div>
           )}
 
+          <OffersForYou />
+
           {data && isEmpty && (
             // Nothing running yet: point to the two ways in
             <section className="mt-6 lg:mt-0">
@@ -229,5 +232,26 @@ export default function Dashboard() {
 
       <TabBar />
     </div>
+  );
+}
+// Offers from clients, waiting for an answer. Always first, because they expire if ignored.
+function OffersForYou() {
+  const { data: offers } = useMyOffers();
+  if (!offers || offers.length === 0) return null;
+  return (
+    <section className="mt-6 lg:mt-0 lg:mb-11">
+      <h2 className="text-[15px] font-bold lg:text-xl">Offers for you</h2>
+      <div className="mt-2 space-y-2 lg:mt-3.5">
+        {offers.map((o) => (
+          <Link key={o.id} to={`/offers/${o.id}`} className="flex items-center justify-between gap-3 rounded-[18px] bg-ink px-4 py-3.5 text-paper">
+            <span className="min-w-0">
+              <span className="block text-xs text-[#C9D6CF]">@{o.client} sent you an offer</span>
+              <span className="mt-0.5 block truncate font-semibold">{o.jobTitle}</span>
+            </span>
+            <span className="shrink-0 text-2xl font-extrabold leading-none font-stretch-[70%]">{formatPi(o.total)} Pi</span>
+          </Link>
+        ))}
+      </div>
+    </section>
   );
 }

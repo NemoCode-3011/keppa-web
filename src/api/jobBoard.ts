@@ -37,10 +37,13 @@ const mockDescriptions: Record<string, string> = {
   "post-4": "Five posts of about 800 words each, for young people starting to save. Simple language, no jargon.",
   "post-5": "A 30-second video ad for a phone shop, for WhatsApp status and Instagram. I'll send product clips.",
   "post-6": "Some customers can't finish paying on our small online store. Find out why and fix it.",
+  "post-8": "A one-page flyer for my phone repair shop, for WhatsApp and printing. Prices list and a map.",
   "post-7": "Post 3 times a week for a month, reply to comments and suggest ideas. We'll send photos each week.",
 };
 
 const mockPosts: JobPost[] = [
+  // Posted by the mock user, so the client side can be tried on mocks
+  { id: "post-8", title: "Flyer for my phone repair shop", skill: "Design", budget: "60.0000000", deadline: daysFromNow(12), postedAt: hoursAgo(20), applicants: 3, client: { username: "tunde", paidJobs: 1 } },
   { id: "post-1", title: "Brand kit for a bakery", skill: "Design", budget: "120.0000000", deadline: daysFromNow(21), postedAt: hoursAgo(2), applicants: 5, client: { username: "ada", paidJobs: 12 } },
   { id: "post-2", title: "Landing page for a tutoring app", skill: "Code", budget: "300.0000000", deadline: daysFromNow(10), postedAt: hoursAgo(26), applicants: 2, client: { username: "kemi", paidJobs: 4 } },
   { id: "post-3", title: "Edit 40 product photos", skill: "Design", budget: "60.0000000", deadline: daysFromNow(5), postedAt: hoursAgo(50), applicants: 0, client: { username: "segun", paidJobs: 0 } },

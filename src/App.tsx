@@ -11,6 +11,9 @@ import { SessionGate } from "./components/layout/SessionGate";
 import NotFound from "./pages/NotFound";
 import FindWork from "./pages/FindWork";
 import JobPost from "./pages/JobPost";
+import Proposals from "./pages/Proposals";
+import ProposalView from "./pages/ProposalView";
+import Offer from "./pages/Offer";
 import Start from "./pages/Start";
 
 export default function App() {
@@ -41,6 +44,31 @@ export default function App() {
           <Route path="/jobs" element={<FindWork />} />
           {/* One job on the board, also public so shared links work */}
           <Route path="/jobs/:id" element={<JobPost />} />
+          {/* Hiring: the client picks a proposal and sends an offer; the freelancer answers it */}
+          <Route
+            path="/jobs/:id/proposals"
+            element={
+              <RequireAuth>
+                <Proposals />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/proposals/:id"
+            element={
+              <RequireAuth>
+                <ProposalView />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/offers/:id"
+            element={
+              <RequireAuth>
+                <Offer />
+              </RequireAuth>
+            }
+          />
           {/* A job that's been agreed and is under way (moved from /jobs/:id) */}
           <Route
             path="/contracts/:id"

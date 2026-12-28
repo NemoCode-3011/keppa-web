@@ -1,21 +1,13 @@
 import { useState } from "react";
-import { Check, ChevronDown, Plus, Trash2 } from "lucide-react";
+import { Check } from "lucide-react";
 import { Sheet } from "../ui/Sheet";
 import { useSubmitProposal, type JobPostDetail } from "../../api/jobBoard";
 import { formatPi } from "../../lib/format";
-import { MAX_STAGES, MIN_JOB_PI, MIN_STAGE_PI } from "../../lib/rules";
+import { MIN_JOB_PI } from "../../lib/rules";
+import { MilestoneEditor } from "./MilestoneEditor";
+import { cents, fieldClass, milestoneProblem, priceFormat, shortDate, showPi, toIso, today, type MilestoneDraft } from "../../lib/milestones";
 
 type Props = { job: JobPostDetail; open: boolean; onClose: () => void };
-type Draft = { title: string; amount: string; date: string };
-
-// Dates from the date picker look like "2026-12-24"
-const today = () => new Date().toISOString().slice(0, 10);
-const priceFormat = /^\d+(\.\d{1,2})?$/;
-const cents = (p: string) => (priceFormat.test(p.trim()) ? Math.round(Number(p) * 100) : 0);
-const showPi = (c: number) => (c / 100).toLocaleString("en", { maximumFractionDigits: 2 });
-const toIso = (date: string) => new Date(`${date}T23:59:00`).toISOString();
-const shortDate = (date: string) =>
-  date ? new Date(`${date}T12:00:00`).toLocaleDateString("en", { day: "numeric", month: "short" }) : "No date";
 
 // The freelancer's proposal: a cover letter, then a bid for the whole job or split into milestones
 export function ProposalSheet({ job, open, onClose }: Props) {
@@ -27,8 +19,7 @@ export function ProposalSheet({ job, open, onClose }: Props) {
   const [paidBy, setPaidBy] = useState<"project" | "milestone">("project");
   const [bid, setBid] = useState(formatPi(job.budget).replace(/,/g, ""));
   const [doneBy, setDoneBy] = useState(deadline);
-  const [milestones, setMilestones] = useState<Draft[]>([]);
-  const [editing, setEditing] = useState<number | null>(null);
+  const [milestones, setMilestones] = useState<MilestoneDraft[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   const totalCents = paidBy === "project" ? cents(bid) : milestones.reduce((sum, m) => sum + cents(m.amount), 0);
@@ -38,28 +29,10 @@ export function ProposalSheet({ job, open, onClose }: Props) {
   function pickMilestones() {
     setPaidBy("milestone");
     // Start from the bid so far, as one milestone they can split up
-    if (milestones.length === 0) {
-      setMilestones([{ title: "", amount: bid, date: doneBy }]);
-      setEditing(0);
-    }
+    if (milestones.length === 0) setMilestones([{ title: "", amount: bid, date: doneBy }]);
   }
 
-  function change(i: number, field: keyof Draft, value: string) {
-    setMilestones((all) => all.map((m, j) => (j === i ? { ...m, [field]: value } : m)));
-    setError(null);
-  }
-
-  function add() {
-    setMilestones((all) => [...all, { title: "", amount: "", date: "" }]);
-    setEditing(milestones.length);
-  }
-
-  function remove(i: number) {
-    setMilestones((all) => all.filter((_, j) => j !== i));
-    setEditing(null);
-  }
-
-  // Returns the first problem in plain words, or null when it's ready to send
+  // The first problem in plain words, or null when it's ready to send
   function problem(): string | null {
     if (coverLetter.trim().length < 30) return "Write a few lines in your cover letter so the client knows why you.";
     if (paidBy === "project") {
@@ -68,16 +41,7 @@ export function ProposalSheet({ job, open, onClose }: Props) {
       if (!doneBy || doneBy <= today()) return "Pick a finish date after today.";
       return null;
     }
-    for (const [i, m] of milestones.entries()) {
-      const n = i + 1;
-      if (!m.title.trim()) return `Give milestone ${n} a name.`;
-      if (!priceFormat.test(m.amount.trim()) || Number(m.amount) < MIN_STAGE_PI) return `Milestone ${n} needs at least ${MIN_STAGE_PI} Pi.`;
-      if (!m.date || m.date <= today()) return `Pick a date after today for milestone ${n}.`;
-      const before = milestones[i - 1];
-      if (before && m.date <= before.date) return `Milestone ${n} should be due after milestone ${i}.`;
-    }
-    if (totalCents < MIN_JOB_PI * 100) return `Bids start at ${MIN_JOB_PI} Pi in total.`;
-    return null;
+    return milestoneProblem(milestones) ?? (totalCents < MIN_JOB_PI * 100 ? `Bids start at ${MIN_JOB_PI} Pi in total.` : null);
   }
 
   function send() {
@@ -127,7 +91,7 @@ export function ProposalSheet({ job, open, onClose }: Props) {
           rows={4}
           maxLength={1500}
           placeholder="Say why you're a good fit and how you'd do it."
-          className={`${inputClass} mt-1.5 resize-none leading-relaxed`}
+          className={`${fieldClass} mt-1.5 resize-none leading-relaxed`}
         />
       </label>
 
@@ -143,88 +107,26 @@ export function ProposalSheet({ job, open, onClose }: Props) {
         <div className="mt-3 grid grid-cols-2 gap-2.5">
           <label>
             <span className="text-[13px] font-semibold">Your bid</span>
-            <div className={`${inputClass} mt-1.5 flex items-center gap-2`}>
+            <div className={`${fieldClass} mt-1.5 flex items-center gap-2`}>
               <input value={bid} onChange={(e) => setBid(e.target.value)} inputMode="decimal" className="w-full bg-transparent outline-none" />
               <span className="text-[#6F7C75]">Pi</span>
             </div>
           </label>
           <label>
             <span className="text-[13px] font-semibold">Done by</span>
-            <input type="date" value={doneBy} min={today()} onChange={(e) => setDoneBy(e.target.value)} className={`${inputClass} mt-1.5`} />
+            <input type="date" value={doneBy} min={today()} onChange={(e) => setDoneBy(e.target.value)} className={`${fieldClass} mt-1.5`} />
           </label>
         </div>
       ) : (
         <div className="mt-3">
-          <div className="overflow-hidden rounded-[14px] bg-white">
-            {milestones.map((m, i) =>
-              editing === i ? (
-                <div key={i} className="space-y-2 border-b border-[#EEEAE0] p-3 last:border-0">
-                  <input
-                    value={m.title}
-                    onChange={(e) => change(i, "title", e.target.value)}
-                    placeholder={`Milestone ${i + 1}, e.g. Logo`}
-                    aria-label={`Milestone ${i + 1} name`}
-                    autoFocus
-                    className={`${inputClass} bg-[#F6F4EE]`}
-                  />
-                  <div className="grid grid-cols-2 gap-2">
-                    <div className={`${inputClass} flex items-center gap-2 bg-[#F6F4EE]`}>
-                      <input
-                        value={m.amount}
-                        onChange={(e) => change(i, "amount", e.target.value)}
-                        inputMode="decimal"
-                        placeholder="40"
-                        aria-label={`Milestone ${i + 1} price`}
-                        className="w-full bg-transparent outline-none"
-                      />
-                      <span className="text-[#6F7C75]">Pi</span>
-                    </div>
-                    <input
-                      type="date"
-                      value={m.date}
-                      min={today()}
-                      onChange={(e) => change(i, "date", e.target.value)}
-                      aria-label={`Milestone ${i + 1} due date`}
-                      className={`${inputClass} bg-[#F6F4EE]`}
-                    />
-                  </div>
-                  <div className="flex justify-between">
-                    {milestones.length > 1 ? (
-                      <button type="button" onClick={() => remove(i)} className="flex items-center gap-1 text-xs text-fail">
-                        <Trash2 size={14} aria-hidden /> Remove
-                      </button>
-                    ) : (
-                      <span />
-                    )}
-                    <button type="button" onClick={() => setEditing(null)} className="text-xs font-semibold">
-                      Done
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <button
-                  key={i}
-                  type="button"
-                  onClick={() => setEditing(i)}
-                  className="flex w-full items-center justify-between gap-3 border-b border-[#EEEAE0] px-3 py-2.5 text-left text-[13px] last:border-0"
-                >
-                  <span className="truncate">
-                    {i + 1} · {m.title.trim() || "Untitled"}
-                  </span>
-                  <span className="flex shrink-0 items-center gap-1.5">
-                    <b>{m.amount ? `${m.amount} Pi` : "No price"}</b>
-                    <span className="text-[#6F7C75]">· {shortDate(m.date)}</span>
-                    <ChevronDown size={14} className="text-[#6F7C75]" aria-hidden />
-                  </span>
-                </button>
-              ),
-            )}
-          </div>
-          {milestones.length < MAX_STAGES && (
-            <button type="button" onClick={add} className="mt-2 flex items-center gap-1 text-[13px] font-semibold">
-              <Plus size={15} aria-hidden /> Add a milestone
-            </button>
-          )}
+          <MilestoneEditor
+            milestones={milestones}
+            onChange={(next) => {
+              setMilestones(next);
+              setError(null);
+            }}
+            startEditing={0}
+          />
         </div>
       )}
 
@@ -258,10 +160,7 @@ export function ProposalSheet({ job, open, onClose }: Props) {
   );
 }
 
-const inputClass =
-  "w-full rounded-xl bg-white px-3.5 py-3 text-[15px] outline-none ring-2 ring-transparent placeholder:text-[#8A958F] focus-within:ring-ink";
-
-function Choice({ on, onClick, title, hint }: { on: boolean; onClick: () => void; title: string; hint: string }) {
+export function Choice({ on, onClick, title, hint }: { on: boolean; onClick: () => void; title: string; hint: string }) {
   return (
     <button
       type="button"
