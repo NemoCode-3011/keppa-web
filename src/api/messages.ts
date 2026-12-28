@@ -24,6 +24,9 @@ export interface Conversation {
   jobTitle: string;
   other: string; // the other person's username
   link: { kind: "proposal" | "contract"; id: string };
+  // Where "View …" in the chat header goes, for this person. Proposal pages are for clients,
+  // so a freelancer goes to the offer if there is one, otherwise the job post.
+  view: { to: string; label: string };
   last: { text: string; at: string; kind: "text" | "event" } | null;
   unread: boolean;
 }
@@ -35,11 +38,22 @@ export interface ConversationDetail extends Conversation {
 export type ReportReason = "pay_outside" | "scam" | "abuse" | "other";
 
 // ---- mock mode: conversations from the demo records, for whoever is signed in
+function viewFor(c: DbConversation, me: string): Conversation["view"] {
+  if (c.link.kind === "contract") return { to: `/contracts/${c.link.id}`, label: "View job" };
+  const data = db();
+  const proposal = data.proposals.find((p) => p.id === c.link.id);
+  if (data.users[me]?.type === "client") return { to: `/proposals/${c.link.id}`, label: "View proposal" };
+  const offer = [...data.offers].reverse().find((o) => o.proposalId === c.link.id);
+  if (offer?.contractId) return { to: `/contracts/${offer.contractId}`, label: "View job" };
+  if (offer) return { to: `/offers/${offer.id}`, label: "View offer" };
+  return { to: `/jobs/${proposal?.jobId ?? ""}`, label: "View job post" };
+}
+
 function toConversation(c: DbConversation, me: string): ConversationDetail {
   const last = c.messages.at(-1) ?? null;
   const seen = c.readAt[me] ?? "";
   return {
-    id: c.id, jobTitle: c.jobTitle, other: c.members.find((m) => m !== me) ?? c.members[0], link: c.link,
+    id: c.id, jobTitle: c.jobTitle, other: c.members.find((m) => m !== me) ?? c.members[0], link: c.link, view: viewFor(c, me),
     last: last ? { text: last.text, at: last.at, kind: last.kind } : null,
     unread: Boolean(last && last.from !== me && last.at > seen),
     messages: c.messages,

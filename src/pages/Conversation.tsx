@@ -42,8 +42,6 @@ export default function Conversation() {
     );
   }
 
-  const linkTo = chat.link.kind === "proposal" ? `/proposals/${chat.link.id}` : `/contracts/${chat.link.id}`;
-
   function submit(e: FormEvent) {
     e.preventDefault();
     const body = text.trim();
@@ -67,8 +65,8 @@ export default function Conversation() {
             <b className="block text-sm">@{chat.other}</b>
             <span className="block truncate text-xs text-[#6F7C75]">
               {chat.jobTitle} ·{" "}
-              <Link to={linkTo} className="underline">
-                {chat.link.kind === "proposal" ? "View proposal" : "View job"}
+              <Link to={chat.view.to} className="underline">
+                {chat.view.label}
               </Link>
             </span>
           </span>

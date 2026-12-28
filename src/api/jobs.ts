@@ -173,7 +173,7 @@ export interface JobDetail {
 // ---- mock mode: contracts from the demo records, seen from whichever side is signed in
 const days = (d: number) => new Date(Date.now() + d * 86_400_000).toISOString();
 
-function toDetail(c: DbContract, me: string): JobDetail {
+export function toDetail(c: DbContract, me: string): JobDetail {
   const role: Role = c.client === me ? "client" : "freelancer";
   return withActions({
     id: c.id, title: c.title, role, otherPerson: named(role === "client" ? c.freelancer : c.client),
@@ -221,11 +221,15 @@ function moveOn(c: DbContract) {
 
 type ActionBody = { note?: string; link?: string; reason?: DisputeReason };
 
-async function mockAction(jobId: string, stageNumber: number, action: JobAction, body: ActionBody = {}) {
+export async function mockAction(jobId: string, stageNumber: number, action: JobAction, body: ActionBody = {}) {
   const { note, link, reason } = body;
   await delay(600);
   const c = db().contracts.find((x) => x.id === jobId);
-  if (!c) throw new Error("not_found");
+  const me = currentUser() ?? "";
+  if (!c || (c.client !== me && c.freelancer !== me)) throw new Error("not_found");
+  // Only the buttons this person is shown can be used, the same rule the backend enforces.
+  // Funding is checked by the payment itself, so it skips this.
+  if (action !== "fund" && !toDetail(c, me).allowedActions.includes(action)) throw new Error("That can't be done right now.");
   const members: [string, string] = [c.client, c.freelancer];
   const chat = { kind: "contract" as const, id: c.id };
   const say = (text: string, kind: "fund" | "pay" | "pause" | "refund") => addEvent(members, c.title, chat, text, kind);
@@ -280,8 +284,10 @@ async function getJob(id: string): Promise<JobDetail> {
   if (useMocks) {
     await delay();
     const c = db().contracts.find((x) => x.id === id);
-    if (!c) throw new Error("not_found");
-    return toDetail(c, currentUser() ?? "");
+    const me = currentUser() ?? "";
+    // Only the two people in a contract can open it
+    if (!c || (c.client !== me && c.freelancer !== me)) throw new Error("not_found");
+    return toDetail(c, me);
   }
   return api<JobDetail>(`/jobs/${id}`);
 }

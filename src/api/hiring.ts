@@ -101,6 +101,8 @@ export function useProposals(jobId: string) {
     queryFn: async () => {
       if (useMocks) {
         await delay();
+        // Only the client who posted the job sees its proposals
+        if (db().posts.find((x) => x.id === jobId)?.client !== currentUser()) throw new Error("not_found");
         return db()
           .proposals.filter((p) => p.jobId === jobId && p.status !== "declined")
           .sort((a, b) => b.sentAt.localeCompare(a.sentAt))
@@ -118,7 +120,7 @@ export function useProposal(id: string) {
       if (useMocks) {
         await delay();
         const p = db().proposals.find((x) => x.id === id);
-        if (!p) throw new Error("not_found");
+        if (!p || db().posts.find((x) => x.id === p.jobId)?.client !== currentUser()) throw new Error("not_found");
         return toProposal(p);
       }
       return api<Proposal>(`/applications/${id}`);
@@ -135,7 +137,8 @@ export function useSetProposalStatus(jobId: string) {
       if (useMocks) {
         await delay(200);
         const p = db().proposals.find((x) => x.id === id);
-        if (p) p.status = status;
+        if (!p || db().posts.find((x) => x.id === p.jobId)?.client !== currentUser()) throw new Error("not_found");
+        p.status = status;
         save();
         return;
       }
@@ -154,19 +157,7 @@ export function useSendOffer(proposal: Proposal) {
     mutationFn: async ({ milestones, note }: OfferTerms): Promise<Offer> => {
       if (useMocks) {
         await delay(700);
-        const data = db();
-        const client = currentUser() ?? "";
-        const offer: DbOffer = {
-          id: newId("of"), jobId: proposal.jobId, proposalId: proposal.id, client, freelancer: proposal.freelancer.username,
-          versions: [{ by: client, milestones, total: sumOf(milestones), note, at: new Date().toISOString() }],
-          status: "sent", contractId: null,
-        };
-        data.offers.push(offer);
-        const p = data.proposals.find((x) => x.id === proposal.id);
-        if (p) p.status = "offered";
-        addEvent([client, offer.freelancer], proposal.jobTitle, { kind: "proposal", id: proposal.id }, `${named(client)} sent an offer · ${formatPi(sumOf(milestones))} Pi`, "offer");
-        save();
-        return toOffer(offer);
+        return sendOfferInMock(proposal.id, { milestones, note });
       }
       return api<Offer>("/offers", { method: "POST", body: { jobId: proposal.jobId, applicationId: proposal.id, milestones, note } });
     },
@@ -213,6 +204,62 @@ export function useOffer(id: string) {
   });
 }
 
+// ---- mock mode: the offer rules as plain functions, so tests can run them without React.
+// Each one checks the same things the backend must check.
+
+export function sendOfferInMock(proposalId: string, { milestones, note }: OfferTerms): Offer {
+  const data = db();
+  const client = currentUser() ?? "";
+  // Only the job's owner, and only one open offer per proposal
+  const proposal = data.proposals.find((x) => x.id === proposalId);
+  if (!proposal || data.posts.find((x) => x.id === proposal.jobId)?.client !== client) throw new Error("not_found");
+  if (proposal.status !== "pending") throw new Error("An offer has already been sent for this proposal.");
+  const offer: DbOffer = {
+    id: newId("of"), jobId: proposal.jobId, proposalId, client, freelancer: proposal.freelancer,
+    versions: [{ by: client, milestones, total: sumOf(milestones), note, at: new Date().toISOString() }],
+    status: "sent", contractId: null,
+  };
+  data.offers.push(offer);
+  proposal.status = "offered";
+  addEvent([client, offer.freelancer], jobTitle(proposal.jobId), { kind: "proposal", id: proposalId }, `${named(client)} sent an offer · ${formatPi(sumOf(milestones))} Pi`, "offer");
+  save();
+  return toOffer(offer);
+}
+
+// Only an open offer, only the two people in it, and only the one who didn't send the latest version
+function offerToAnswer(id: string): DbOffer {
+  const me = currentUser() ?? "";
+  const o = db().offers.find((x) => x.id === id);
+  if (!o || (o.client !== me && o.freelancer !== me)) throw new Error("not_found");
+  if (o.status !== "sent") throw new Error("This offer has already been answered.");
+  if (o.versions[o.versions.length - 1].by === me) throw new Error("not_your_turn");
+  return o;
+}
+
+export function answerOfferInMock(id: string, answer: "accept" | "decline"): Offer {
+  const o = offerToAnswer(id);
+  if (answer === "accept") acceptInMock(o);
+  else {
+    o.status = "declined";
+    // The client can send a new offer from the same proposal
+    const p = db().proposals.find((x) => x.id === o.proposalId);
+    if (p) p.status = "pending";
+    addEvent([o.client, o.freelancer], jobTitle(o.jobId), { kind: "proposal", id: o.proposalId }, `${named(currentUser() ?? o.freelancer)} declined the offer`, "offer");
+  }
+  save();
+  return toOffer(o);
+}
+
+export function counterOfferInMock(id: string, { milestones, note }: OfferTerms): Offer {
+  const o = offerToAnswer(id);
+  const me = currentUser() ?? "";
+  const version: OfferVersion = { by: me, milestones, total: sumOf(milestones), note, at: new Date().toISOString() };
+  o.versions.push(version);
+  addEvent([o.client, o.freelancer], jobTitle(o.jobId), { kind: "proposal", id: o.proposalId }, `${named(me)} sent a counter-offer · ${formatPi(version.total)} Pi`, "offer");
+  save();
+  return toOffer(o);
+}
+
 // Accepting turns the offer into the contract: its milestones become the agreement.
 // The job comes off the board, and the client is asked to fund milestone 1.
 function acceptInMock(o: DbOffer) {
@@ -233,6 +280,9 @@ function acceptInMock(o: DbOffer) {
   if (post) post.status = "hired";
   const proposal = data.proposals.find((p) => p.id === o.proposalId);
   if (proposal) proposal.status = "hired";
+  // Someone's hired, so everyone else's proposals close and any other offer on this job is withdrawn
+  for (const p of data.proposals) if (p.jobId === o.jobId && p.id !== o.proposalId && (p.status === "pending" || p.status === "offered")) p.status = "closed";
+  for (const other of data.offers) if (other.jobId === o.jobId && other.id !== o.id && other.status === "sent") other.status = "declined";
   // The conversation moves from the proposal to the contract
   const convo = data.conversations.find((c) => c.link.kind === "proposal" && c.link.id === o.proposalId);
   if (convo) convo.link = { kind: "contract", id: contractId };
@@ -246,19 +296,7 @@ export function useAnswerOffer(id: string) {
     mutationFn: async (answer: "accept" | "decline"): Promise<Offer> => {
       if (useMocks) {
         await delay(700);
-        const o = db().offers.find((x) => x.id === id)!;
-        // Only the person who didn't send the latest version can accept it, the same rule the backend enforces
-        if (answer === "accept" && o.versions[o.versions.length - 1].by === currentUser()) throw new Error("not_your_turn");
-        if (answer === "accept") acceptInMock(o);
-        else {
-          o.status = "declined";
-          // The client can send a new offer from the same proposal
-          const p = db().proposals.find((x) => x.id === o.proposalId);
-          if (p) p.status = "pending";
-          addEvent([o.client, o.freelancer], jobTitle(o.jobId), { kind: "proposal", id: o.proposalId }, `${named(currentUser() ?? o.freelancer)} declined the offer`, "offer");
-        }
-        save();
-        return toOffer(o);
+        return answerOfferInMock(id, answer);
       }
       return api<Offer>(`/offers/${id}/${answer}`, { method: "POST" });
     },
@@ -277,15 +315,7 @@ export function useCounterOffer(id: string) {
     mutationFn: async ({ milestones, note }: OfferTerms): Promise<Offer> => {
       if (useMocks) {
         await delay(700);
-        const me = currentUser() ?? "";
-        const o = db().offers.find((x) => x.id === id);
-        if (!o || o.status !== "sent") throw new Error("not_found");
-        if (o.versions[o.versions.length - 1].by === me) throw new Error("not_your_turn");
-        const version: OfferVersion = { by: me, milestones, total: sumOf(milestones), note, at: new Date().toISOString() };
-        o.versions.push(version);
-        addEvent([o.client, o.freelancer], jobTitle(o.jobId), { kind: "proposal", id: o.proposalId }, `${named(me)} sent a counter-offer · ${formatPi(version.total)} Pi`, "offer");
-        save();
-        return toOffer(o);
+        return counterOfferInMock(id, { milestones, note });
       }
       return api<Offer>(`/offers/${id}/counter`, { method: "POST", body: { milestones, note } });
     },
