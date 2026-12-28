@@ -1,13 +1,14 @@
 import { useState, type ReactNode } from "react";
 import { Link, Navigate, useNavigate } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronRight } from "lucide-react";
+import { Briefcase, ChevronRight, FilePlus2 } from "lucide-react";
 import { useDashboard } from "../api/jobs";
 import { useMyOffers } from "../api/hiring";
 import { useMyProfile, useSaveProfile, type Mode } from "../api/profile";
 import { hasToken, setToken } from "../api/client";
 import { formatPi, timeAgo } from "../lib/format";
-import { EmptyPassportCard, PassportCard, recordLine } from "../components/passport/PassportCard";
+import { EmptyPassportCard, PassportCard } from "../components/passport/PassportCard";
+import { recordLine } from "../lib/passport";
 import { WaitingCard } from "../components/job/WaitingCard";
 import { JobRow } from "../components/job/JobRow";
 import { Logo } from "../components/ui/Logo";
@@ -106,9 +107,13 @@ function TopCard({ data, username }: { data: DashboardData; username: string }) 
   return (
     <section className="rounded-[18px] bg-ink p-4 text-paper">
       <p className="text-xs text-[#C9D6CF]">Safe with Keppa</p>
-      <p className="text-[34px] font-extrabold leading-none font-stretch-[70%]">
-        {formatPi(data.held)} <span className="text-lime">Pi</span>
-      </p>
+      {Number(data.held) > 0 ? (
+        <p className="text-[34px] font-extrabold leading-none font-stretch-[70%]">
+          {formatPi(data.held)} <span className="text-lime">Pi</span>
+        </p>
+      ) : (
+        <p className="text-2xl font-extrabold">Nothing held yet</p>
+      )}
       <p className="mt-1 text-xs text-[#C9D6CF]">Only released when you approve the work.</p>
       <Link to="/jobs/new" className="mt-3 flex h-11 items-center justify-center rounded-full bg-paper text-sm font-bold text-ink">
         Post a job
@@ -144,16 +149,19 @@ function Sections({ data }: { data: DashboardData }) {
 
   if (nothing) {
     return (
-      <section className="mt-6 lg:mt-0">
-        <h2 className="text-lg font-bold lg:text-xl">{working ? "Nothing running yet" : "No posts yet"}</h2>
+      <section className="mt-6 rounded-[20px] bg-white p-5 lg:mx-auto lg:mt-[14vh] lg:max-w-md lg:p-8 lg:text-center">
+        <span className="flex size-12 items-center justify-center rounded-full bg-[#E3EED8] text-moss lg:mx-auto">
+          {working ? <Briefcase size={22} aria-hidden /> : <FilePlus2 size={22} aria-hidden />}
+        </span>
+        <h2 className="mt-4 text-lg font-bold lg:text-2xl">{working ? "Nothing running yet" : "No posts yet"}</h2>
         <p className="mt-1.5 text-[15px] leading-relaxed text-[#3F5148]">
           {working
             ? "Find a job you like and send a proposal. Jobs you're hired for show up here."
-            : "Post a job and pick someone from the proposals. Your hires show up here."}
+            : "Post a job and pick someone from the proposals. It's free to post, and you only pay for work you approve."}
         </p>
         <Link
           to={working ? "/jobs" : "/jobs/new"}
-          className="mt-4 inline-flex h-11 items-center rounded-full bg-ink px-5 text-sm font-semibold text-paper"
+          className="mt-5 inline-flex h-11 items-center rounded-full bg-ink px-6 text-sm font-semibold text-paper"
         >
           {working ? "Find work" : "Post a job"}
         </Link>
@@ -249,14 +257,15 @@ function LaptopCover({ user, data, mode, onMode }: { user: User; data?: Dashboar
     <aside className="relative hidden h-dvh w-125 shrink-0 flex-col bg-[radial-gradient(ellipse_80%_60%_at_30%_70%,#17543F_0%,transparent_70%),linear-gradient(180deg,#0E3B2E,#0A2C22)] px-14 py-11 text-paper lg:flex">
       <div className="pointer-events-none absolute inset-4.5 rounded-[14px] border border-lime/20" />
 
+      {/* Logo and you on top, the main places on their own row so they never squeeze */}
       <div className="relative flex items-center justify-between">
         <span className="rounded-[8px] ring-1 ring-paper/25">
           <Logo size={30} />
         </span>
-        <div className="flex items-center gap-3">
-          <SideNav />
-          <AvatarMenu user={user} light />
-        </div>
+        <AvatarMenu user={user} light />
+      </div>
+      <div className="relative mt-5">
+        <SideNav />
       </div>
 
       <div className="relative mt-auto">
@@ -265,11 +274,24 @@ function LaptopCover({ user, data, mode, onMode }: { user: User; data?: Dashboar
           <ModeSwitch mode={mode} onChange={onMode} dark />
         </div>
 
-        {data && (
+        {data && Number(data.held) === 0 && (
+          // A giant "0" reads as broken, so say it in words until there's money
+          <>
+            <p className="mt-7 text-[15px] text-paper/60">Safe with Keppa</p>
+            <p className="mt-1 text-[34px] font-extrabold leading-tight">Nothing held yet</p>
+            <p className="mt-3 text-[15px] text-paper/80">
+              {mode === "working"
+                ? "When a client funds a milestone for you, it shows here."
+                : "When you fund a milestone, Keppa holds it here until you approve the work."}
+            </p>
+          </>
+        )}
+        {data && Number(data.held) > 0 && (
           <>
             <p className="mt-7 text-[15px] text-paper/60">Safe with Keppa</p>
             <p className="text-[96px] font-black leading-[0.95] tracking-[-0.02em] tabular-nums font-stretch-125%">
-              {formatPi(data.held)} <span className="text-[44px] tracking-normal text-lime">Pi</span>
+              {formatPi(data.held)}
+              <span className="ml-3 text-[44px] tracking-normal text-lime">Pi</span>
             </p>
             {mode === "working" ? (
               <Link to="/me" className="mt-4 block text-[15px] text-paper/80">
@@ -311,7 +333,8 @@ export default function Dashboard() {
     <div className="min-h-dvh bg-paper text-ink lg:flex lg:h-dvh lg:overflow-hidden">
       <LaptopCover user={user} data={data} mode={mode} onMode={switchMode} />
 
-      <main className="mx-auto max-w-md px-3.5 pb-28 pt-5 lg:mx-0 lg:h-dvh lg:max-w-none lg:flex-1 lg:overflow-y-auto lg:px-20 lg:pb-12 lg:pt-24">
+      {/* min-w-0 lets this side shrink with the window instead of running off the edge */}
+      <main className="mx-auto max-w-md px-3.5 pb-28 pt-5 lg:mx-0 lg:h-dvh lg:min-w-0 lg:max-w-none lg:flex-1 lg:overflow-y-auto lg:px-16 lg:pb-12 lg:pt-24">
         <div className="lg:max-w-2xl">
           {/* Phone-only header, switch and top card; on laptops these live on the green side */}
           <div className="lg:hidden">

@@ -4,11 +4,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { SideNav, TabBar } from "../components/layout/TabBar";
 import { toast } from "sonner";
 import { useAskVouch, useMyPassport } from "../api/passport";
-import {
-  PassportHeader,
-  StampPage,
-} from "../components/passport/PassportView.tsx";
-import { sharePassport } from "../components/passport/PassportCard";
+import { ClientRecord, PassportHeader, StampPage } from "../components/passport/PassportView.tsx";
+import { sharePassport } from "../lib/passport";
 import { formatPi } from "../lib/format";
 import type { User } from "../types/models";
 
@@ -68,6 +65,9 @@ export default function MyPassport() {
 
         <div className="px-3">
           <PassportHeader passport={passport} vouchLabel="vouch for you" />
+          <div className="mt-2.5">
+            <ClientRecord passport={passport} />
+          </div>
           <div className="mt-2.5">
             <StampPage
               passport={passport}

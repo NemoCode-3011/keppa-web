@@ -47,7 +47,7 @@ export function MilestoneEditor({ milestones, onChange, startEditing = null }: P
                     value={m.amount}
                     onChange={(e) => change(i, "amount", e.target.value)}
                     inputMode="decimal"
-                    placeholder="40"
+                    placeholder="300"
                     aria-label={`Milestone ${i + 1} price`}
                     className="w-full bg-transparent outline-none"
                   />

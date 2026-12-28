@@ -50,26 +50,26 @@ const mockProposalList: Proposal[] = [
     coverLetter: "I've made flyers for 6 shops in the last year. I'll send two layouts in 2 days, then polish the one you pick. You get print and WhatsApp versions.",
     paidBy: "milestone",
     milestones: [
-      { title: "Two layouts", amount: "25.0000000", dueAt: days(3) },
-      { title: "Final flyer and print file", amount: "35.0000000", dueAt: days(7) },
+      { title: "Two layouts", amount: "200.0000000", dueAt: days(3) },
+      { title: "Final flyer and print file", amount: "300.0000000", dueAt: days(7) },
     ],
-    total: "60.0000000", status: "pending", sentAt: days(-0.4),
+    total: "500.0000000", status: "pending", sentAt: days(-0.4),
   },
   {
     id: "prop-2", jobId: "post-8", jobTitle: "Flyer for my phone repair shop",
     freelancer: { username: "bisi", jobsPaid: 0, onTimeRate: 0 },
     coverLetter: "I'm a designer starting out. I made logos and flyers for friends' shops, and I'd love to do this one well. I can finish in 5 days.",
     paidBy: "project",
-    milestones: [{ title: "Flyer for my phone repair shop", amount: "45.0000000", dueAt: days(5) }],
-    total: "45.0000000", status: "pending", sentAt: days(-0.8),
+    milestones: [{ title: "Flyer for my phone repair shop", amount: "450.0000000", dueAt: days(5) }],
+    total: "450.0000000", status: "pending", sentAt: days(-0.8),
   },
   {
     id: "prop-3", jobId: "post-8", jobTitle: "Flyer for my phone repair shop",
     freelancer: { username: "ife", jobsPaid: 7, onTimeRate: 100 },
     coverLetter: "Simple, bold and easy to read on a small screen. I'll include a QR code to your WhatsApp. One round of changes included.",
     paidBy: "project",
-    milestones: [{ title: "Flyer for my phone repair shop", amount: "70.0000000", dueAt: days(6) }],
-    total: "70.0000000", status: "pending", sentAt: days(-1.2),
+    milestones: [{ title: "Flyer for my phone repair shop", amount: "600.0000000", dueAt: days(6) }],
+    total: "600.0000000", status: "pending", sentAt: days(-1.2),
   },
 ];
 
@@ -77,11 +77,11 @@ const mockOffers: Offer[] = [
   {
     id: "offer-1", jobId: "post-1", jobTitle: "Brand kit for a bakery", client: "ada", freelancer: "tunde",
     milestones: [
-      { title: "Logo", amount: "40.0000000", dueAt: days(7) },
-      { title: "Colours and fonts", amount: "30.0000000", dueAt: days(12) },
-      { title: "Menu design", amount: "50.0000000", dueAt: days(19) },
+      { title: "Logo", amount: "300.0000000", dueAt: days(7) },
+      { title: "Colours and fonts", amount: "200.0000000", dueAt: days(12) },
+      { title: "Menu design", amount: "400.0000000", dueAt: days(19) },
     ],
-    total: "120.0000000", fee: "6.0000000", status: "sent", contractId: null,
+    total: "900.0000000", fee: "45.0000000", status: "sent", contractId: null,
   },
 ];
 

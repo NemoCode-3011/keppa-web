@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { Logo } from "../ui/Logo";
 import { KeppaQR } from "../ui/KeppaQR";
@@ -42,7 +42,8 @@ export function LaptopWelcome() {
   const signIn = useSignIn();
   const inPi = canUsePi();
   const [showQr, setShowQr] = useState(false);
-  const [showHow, setShowHow] = useState(false);
+  // Which story the "how it works" opens on, or null when it's closed
+  const [showHow, setShowHow] = useState<"freelancer" | "client" | null>(null);
 
   // In the Pi Browser we sign in. Anywhere else we show a QR to open Keppa on the phone.
   function handleCta() {
@@ -116,14 +117,14 @@ export function LaptopWelcome() {
                 <span className="flex size-8.5 items-center justify-center rounded-full bg-paper font-extrabold text-ink">A</span>
                 <div>
                   <p className="text-xs text-paper/60">Ada paid before you started</p>
-                  <p className="text-[17px] font-extrabold">120 Pi safe with Keppa</p>
+                  <p className="text-[17px] font-extrabold">300 Pi safe with Keppa</p>
                 </div>
               </div>
               <div className="glass fade-up absolute -right-52 top-[6%] z-20 flex items-center gap-2.5 whitespace-nowrap rounded-[14px] py-2.5 pl-2.5 pr-4 [animation-delay:1050ms]">
                 <span className="flex size-8.5 items-center justify-center rounded-full bg-lime font-black text-ink">✓</span>
                 <div>
                   <p className="text-xs text-paper/60">You sent the logo</p>
-                  <p className="text-[17px] font-extrabold">25 Pi paid to you</p>
+                  <p className="text-[17px] font-extrabold">300 Pi paid to you</p>
                 </div>
               </div>
             </div>
@@ -156,29 +157,41 @@ export function LaptopWelcome() {
                   {inPi ? (signIn.isPending ? "Signing in…" : "Sign in with Pi") : "Open in Pi Browser"}
                 </button>
               </div>
-              <button type="button" onClick={() => setShowHow(true)} className="ml-5 h-11 text-[15px] underline">
+              {/* Anyone can look at jobs, no sign-in needed */}
+              <Link
+                to="/jobs"
+                className="ml-3 inline-flex rounded-full border-[1.5px] border-paper/40 px-6 py-[14px] text-base font-semibold hover:bg-white/5"
+              >
+                Browse jobs
+              </Link>
+              <button type="button" onClick={() => setShowHow("freelancer")} className="ml-5 h-11 text-[15px] underline">
                 See how it works
               </button>
             </div>
 
             <div className="fade-up w-85 text-right [animation-delay:800ms]">
               <p className="text-[15px] leading-normal text-paper/70">
-                Your client pays first and the money stays safe with Keppa. You get paid each time you finish a part of
-                the job.
+                Find a job, send a proposal, get paid in Pi for every milestone. The client's money is held before you start.
               </p>
-              <p className="mt-3.5 whitespace-nowrap text-[13px] tabular-nums text-paper/50">Brand kit for Ada · 120 Pi · 3 parts</p>
+              <p className="mt-3.5 text-[13px] text-paper/60">
+                Hiring? Posting a job is free.{" "}
+                <button type="button" onClick={() => setShowHow("client")} className="text-paper underline">
+                  See how it works
+                </button>
+              </p>
             </div>
           </div>
         </main>
       </div>
 
       <HowItWorks
-        open={showHow}
-        onClose={() => setShowHow(false)}
-        cta={{
+        open={showHow !== null}
+        who={showHow ?? "freelancer"}
+        onClose={() => setShowHow(null)}
+        signIn={{
           label: inPi ? "Sign in with Pi" : "Open in Pi Browser",
           onClick: () => {
-            setShowHow(false);
+            setShowHow(null);
             handleCta();
           },
         }}

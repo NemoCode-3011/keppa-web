@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { useSignIn } from "../../api/auth";
 import { canUsePi } from "../../lib/pi";
 import type { User } from "../../types/models";
@@ -30,7 +30,8 @@ export function PassportCover() {
   const inPi = canUsePi();
   const bookRef = useRef<HTMLDivElement>(null);
   const [user, setUser] = useState<User | null>(null);
-  const [showHow, setShowHow] = useState(false);
+  // Which story the "how it works" opens on, or null when it's closed
+  const [showHow, setShowHow] = useState<"freelancer" | "client" | null>(null);
 
   // Move the tilt and the foil without re-rendering React on every pointer move
   useEffect(() => {
@@ -239,7 +240,7 @@ export function PassportCover() {
               <span className="flex size-8 items-center justify-center rounded-full bg-lime text-sm font-black text-ink">✓</span>
               <span>
                 <span className="block text-[11px] text-paper/65">You sent the logo</span>
-                <span className="block text-sm font-extrabold">25 Pi paid to you</span>
+                <span className="block text-sm font-extrabold">300 Pi paid to you</span>
               </span>
             </div>
 
@@ -254,7 +255,7 @@ export function PassportCover() {
                 </em>
               </h1>
               <p className="rise mt-2 text-sm leading-relaxed text-paper/70 [animation-delay:1.2s]">
-                Your client pays first and the money stays safe with Keppa. You get paid as you finish each part.
+                Find a job, send a proposal, get paid in Pi for every milestone. The client's money is held before you start.
               </p>
 
               <div className="rise mt-6 [animation-delay:1.4s]">
@@ -283,14 +284,20 @@ export function PassportCover() {
                   </p>
                 )}
 
-                <button
-                  type="button"
-                  onClick={() => setShowHow(true)}
-                  className="mt-2 h-11 w-full text-sm text-paper/80 underline"
+                {/* Anyone can look at jobs, no sign-in needed */}
+                <Link
+                  to="/jobs"
+                  className="mt-2 flex h-12 w-full items-center justify-center rounded-full border-[1.5px] border-paper/40 text-[15px] font-semibold active:scale-[0.98]"
                 >
-                  See how it works
-                </button>
+                  Browse jobs
+                </Link>
 
+                <p className="mt-3.5 text-center text-[13px] text-paper/70">
+                  Hiring? Posting a job is free.{" "}
+                  <button type="button" onClick={() => setShowHow("client")} className="text-paper underline">
+                    See how it works
+                  </button>
+                </p>
               </div>
             </div>
           </section>
@@ -298,14 +305,15 @@ export function PassportCover() {
       </div>
 
       <HowItWorks
-        open={showHow}
-        onClose={() => setShowHow(false)}
-        cta={
+        open={showHow !== null}
+        who={showHow ?? "freelancer"}
+        onClose={() => setShowHow(null)}
+        signIn={
           inPi
             ? {
                 label: "Sign in with Pi",
                 onClick: () => {
-                  setShowHow(false);
+                  setShowHow(null);
                   handleSignIn();
                 },
               }

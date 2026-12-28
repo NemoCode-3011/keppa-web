@@ -155,7 +155,7 @@ export default function PostJob() {
           <div className="grid grid-cols-2 gap-2.5">
             <Field label="Your budget" error={errors.budget?.message}>
               <div className={`${inputClass} flex items-center gap-2`}>
-                <input {...register("budget")} inputMode="decimal" placeholder="120" className="w-full bg-transparent outline-none" />
+                <input {...register("budget")} inputMode="decimal" placeholder="900" className="w-full bg-transparent outline-none" />
                 <span className="text-[#6F7C75]">Pi</span>
               </div>
             </Field>
