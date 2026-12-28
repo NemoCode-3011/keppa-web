@@ -5,7 +5,7 @@ import { useSendOffer, type Proposal } from "../../api/hiring";
 import { MIN_JOB_PI } from "../../lib/rules";
 import { FEE_PERCENT, feeOn } from "../../lib/fees";
 import { MilestoneEditor } from "./MilestoneEditor";
-import { cents, milestoneProblem, showPi, toIso, type MilestoneDraft } from "../../lib/milestones";
+import { cents, fromDrafts, milestoneProblem, showPi, toDrafts, type MilestoneDraft } from "../../lib/milestones";
 
 type Props = { proposal: Proposal; open: boolean; onClose: () => void };
 
@@ -16,13 +16,8 @@ const feeCents = (c: number) => Math.round(Number(feeOn(c / 100)) * 100);
 export function OfferSheet({ proposal, open, onClose }: Props) {
   const send = useSendOffer(proposal);
   const name = `@${proposal.freelancer.username}`;
-  const [milestones, setMilestones] = useState<MilestoneDraft[]>(() =>
-    proposal.milestones.map((m) => ({
-      title: m.title,
-      amount: String(Number(m.amount)),
-      date: m.dueAt.slice(0, 10),
-    })),
-  );
+  const [milestones, setMilestones] = useState<MilestoneDraft[]>(() => toDrafts(proposal.milestones));
+  const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   const work = milestones.reduce((sum, m) => sum + cents(m.amount), 0);
@@ -36,7 +31,7 @@ export function OfferSheet({ proposal, open, onClose }: Props) {
       return;
     }
     send.mutate(
-      milestones.map((m) => ({ title: m.title.trim(), amount: Number(m.amount).toFixed(7), dueAt: toIso(m.date) })),
+      { milestones: fromDrafts(milestones), note: note.trim() },
       { onError: () => setError("Couldn't send your offer. Try again.") },
     );
   }
@@ -70,6 +65,18 @@ export function OfferSheet({ proposal, open, onClose }: Props) {
           }}
         />
       </div>
+
+      <label className="mt-3 block">
+        <span className="text-[13px] font-semibold">Note with your offer (optional)</span>
+        <textarea
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          rows={2}
+          maxLength={500}
+          placeholder="Anything to explain about the price or dates"
+          className="mt-1.5 w-full resize-none rounded-xl bg-white px-3.5 py-3 text-[15px] outline-none ring-2 ring-transparent focus:ring-ink"
+        />
+      </label>
 
       <div className="mt-4 space-y-1 text-[13px] text-[#3F5148]">
         <div className="flex justify-between">

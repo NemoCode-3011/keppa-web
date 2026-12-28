@@ -18,7 +18,7 @@ export function MilestoneEditor({ milestones, onChange, startEditing = null }: P
   }
 
   function add() {
-    onChange([...milestones, { title: "", amount: "", date: "" }]);
+    onChange([...milestones, { title: "", amount: "", date: "", deliverables: "" }]);
     setEditing(milestones.length);
   }
 
@@ -39,6 +39,14 @@ export function MilestoneEditor({ milestones, onChange, startEditing = null }: P
                 placeholder={`Milestone ${i + 1}, e.g. Logo`}
                 aria-label={`Milestone ${i + 1} name`}
                 autoFocus
+                className={`${fieldClass} bg-[#F6F4EE]`}
+              />
+              <input
+                value={m.deliverables}
+                onChange={(e) => change(i, "deliverables", e.target.value)}
+                placeholder="What they'll get, e.g. logo in PNG and SVG"
+                aria-label={`Milestone ${i + 1} deliverables`}
+                maxLength={200}
                 className={`${fieldClass} bg-[#F6F4EE]`}
               />
               <div className="grid grid-cols-2 gap-2">
@@ -80,15 +88,20 @@ export function MilestoneEditor({ milestones, onChange, startEditing = null }: P
               key={i}
               type="button"
               onClick={() => setEditing(i)}
-              className="flex w-full items-center justify-between gap-3 border-b border-[#EEEAE0] px-3 py-2.5 text-left text-[13px] last:border-0"
+              className="block w-full border-b border-[#EEEAE0] px-3 py-2.5 text-left text-[13px] last:border-0"
             >
-              <span className="truncate">
-                {i + 1} · {m.title.trim() || "Untitled"}
+              <span className="flex items-center justify-between gap-3">
+                <span className="truncate">
+                  {i + 1} · {m.title.trim() || "Untitled"}
+                </span>
+                <span className="flex shrink-0 items-center gap-1.5">
+                  <b>{m.amount ? `${m.amount} Pi` : "No price"}</b>
+                  <span className="text-[#6F7C75]">· {shortDate(m.date)}</span>
+                  <ChevronDown size={14} className="text-[#6F7C75]" aria-hidden />
+                </span>
               </span>
-              <span className="flex shrink-0 items-center gap-1.5">
-                <b>{m.amount ? `${m.amount} Pi` : "No price"}</b>
-                <span className="text-[#6F7C75]">· {shortDate(m.date)}</span>
-                <ChevronDown size={14} className="text-[#6F7C75]" aria-hidden />
+              <span className={`mt-0.5 block truncate text-xs ${m.deliverables.trim() ? "text-[#6F7C75]" : "text-fail"}`}>
+                {m.deliverables.trim() ? `You'll get: ${m.deliverables.trim()}` : "Add what the client gets"}
               </span>
             </button>
           ),

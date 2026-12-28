@@ -2,7 +2,9 @@ import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Check, ChevronRight } from "lucide-react";
-import { useJobPost, type JobPostDetail } from "../api/jobBoard";
+import { toast } from "sonner";
+import { useCloseJob, useJobPost, type JobPostDetail } from "../api/jobBoard";
+import { ConfirmSheet } from "../components/job/ConfirmSheet";
 import { ProposalSheet } from "../components/jobboard/ProposalSheet";
 import { formatPi, timeAgo } from "../lib/format";
 import { RELEASE_AFTER_DAYS } from "../lib/rules";
@@ -19,6 +21,8 @@ export default function JobPost() {
   const user = useQueryClient().getQueryData<User>(["me"]);
   const { data: job, isPending, error, refetch } = useJobPost(id, user?.username ?? null);
   const [applying, setApplying] = useState(false);
+  const [closing, setClosing] = useState(false);
+  const close = useCloseJob(id);
 
   if (isPending) return <p className="min-h-dvh bg-paper pt-24 text-center text-[#4F5F57]">Opening the job…</p>;
 
@@ -41,10 +45,10 @@ export default function JobPost() {
     );
   }
 
-  const action = <Action job={job} user={user ?? null} onApply={() => setApplying(true)} />;
+  const action = <Action job={job} user={user ?? null} onApply={() => setApplying(true)} onClose={() => setClosing(true)} />;
 
   return (
-    <div className="min-h-dvh bg-paper pb-32 text-ink lg:grid lg:grid-cols-[420px_minmax(0,1fr)] lg:pb-0">
+    <div className={`min-h-dvh bg-paper ${job.isMine && job.open ? "pb-44" : "pb-32"} text-ink lg:grid lg:grid-cols-[420px_minmax(0,1fr)] lg:pb-0`}>
       <header className="rounded-b-3xl bg-ink px-4 pb-5 pt-4 text-paper lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:rounded-none lg:px-10 lg:py-10">
         <Link to="/jobs" className="inline-flex items-center gap-1.5 text-[13px] text-[#C9D6CF]">
           <ArrowLeft size={15} aria-hidden /> Jobs
@@ -112,6 +116,29 @@ export default function JobPost() {
         <div className="mx-auto max-w-md">{action}</div>
       </div>
 
+      {closing && (
+        <ConfirmSheet
+          open
+          onClose={() => setClosing(false)}
+          title="Close this job?"
+          body={
+            job.applicants > 0
+              ? `It comes off the board, and the ${job.applicants} ${job.applicants === 1 ? "person" : "people"} who applied will be told. Any offer you've sent is withdrawn. This can't be undone.`
+              : "It comes off the board and no one else can apply. This can't be undone."
+          }
+          confirm="Close job"
+          pending={close.isPending}
+          onConfirm={() =>
+            close.mutate(undefined, {
+              onSuccess: () => {
+                setClosing(false);
+                toast("Job closed");
+              },
+              onError: () => toast("Couldn't close the job. Try again."),
+            })
+          }
+        />
+      )}
       {applying && <ProposalSheet job={job} open onClose={() => setApplying(false)} />}
     </div>
   );
@@ -130,7 +157,9 @@ function ClientTag({ paidJobs }: { paidJobs: number }) {
 }
 
 // The one thing to do here, which depends on who's looking
-function Action({ job, user, onApply }: { job: JobPostDetail; user: User | null; onApply: () => void }) {
+type ActionProps = { job: JobPostDetail; user: User | null; onApply: () => void; onClose: () => void };
+
+function Action({ job, user, onApply, onClose }: ActionProps) {
   const button = "flex h-[52px] w-full items-center justify-center rounded-full text-[15px] font-bold active:scale-[0.99]";
 
   if (!user) {
@@ -142,10 +171,26 @@ function Action({ job, user, onApply }: { job: JobPostDetail; user: User | null;
   }
   if (job.isMine) {
     return (
-      <Link to={`/jobs/${job.id}/proposals`} className={`${button} bg-ink text-paper`}>
-        See proposals ({job.applicants})
-      </Link>
+      <>
+        {job.status === "closed" && <p className="pb-2 text-center text-sm text-[#4F5F57]">You closed this job.</p>}
+        <Link to={`/jobs/${job.id}/proposals`} className={`${button} bg-ink text-paper`}>
+          See proposals ({job.applicants})
+        </Link>
+        {job.open && (
+          <div className="mt-2 flex gap-2">
+            <Link to={`/jobs/${job.id}/edit`} className="flex h-11 flex-1 items-center justify-center rounded-full border-[1.5px] border-ink text-sm font-semibold">
+              Edit job
+            </Link>
+            <button type="button" onClick={onClose} className="h-11 flex-1 rounded-full border border-[#CFC9BA] text-sm text-[#4F5F57]">
+              Close job
+            </button>
+          </div>
+        )}
+      </>
     );
+  }
+  if (job.status === "closed") {
+    return <p className="py-3 text-center text-sm text-[#4F5F57]">The client closed this job.</p>;
   }
   if (!job.open) {
     return <p className="py-3 text-center text-sm text-[#4F5F57]">Someone has been hired for this job.</p>;

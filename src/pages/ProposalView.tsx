@@ -71,7 +71,10 @@ export default function ProposalView() {
         <ol className="mt-2 overflow-hidden rounded-[14px] bg-white">
           {p.milestones.map((m, i) => (
             <li key={i} className="flex justify-between gap-3 border-b border-[#EEEAE0] px-3 py-2.5 text-[13px] last:border-0">
-              <span>{p.paidBy === "project" ? "Whole job" : `${i + 1} · ${m.title}`}</span>
+              <span>
+                {p.paidBy === "project" ? "Whole job" : `${i + 1} · ${m.title}`}
+                {m.deliverables && <span className="block text-xs text-[#6F7C75]">You'll get: {m.deliverables}</span>}
+              </span>
               <span>
                 <b>{formatPi(m.amount)} Pi</b> <span className="text-[#6F7C75]">· {shortDate(m.dueAt)}</span>
               </span>
@@ -85,13 +88,13 @@ export default function ProposalView() {
         </div>
 
         <div className="mt-3 hidden lg:block">
-          <HireAction status={p.status} name={name} onHire={() => setHiring(true)} />
+          <HireAction status={p.status} name={name} offerId={p.offerId} onHire={() => setHiring(true)} />
         </div>
       </div>
 
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-paper px-4 pb-[max(14px,env(safe-area-inset-bottom))] pt-3 lg:hidden">
         <div className="mx-auto max-w-md">
-          <HireAction status={p.status} name={name} onHire={() => setHiring(true)} />
+          <HireAction status={p.status} name={name} offerId={p.offerId} onHire={() => setHiring(true)} />
         </div>
       </div>
 
@@ -100,8 +103,15 @@ export default function ProposalView() {
   );
 }
 
-function HireAction({ status, name, onHire }: { status: string; name: string; onHire: () => void }) {
-  if (status === "offered") return <p className="py-3 text-center text-sm font-semibold text-moss">Offer sent · waiting for {name}</p>;
+function HireAction({ status, name, offerId, onHire }: { status: string; name: string; offerId: string | null; onHire: () => void }) {
+  // An offer is out: go to it, which shows whose turn it is and any counter-offer
+  if (status === "offered" && offerId)
+    return (
+      <Link to={`/offers/${offerId}`} className="flex h-[52px] w-full items-center justify-center rounded-full bg-ink text-[15px] font-bold text-paper">
+        View offer
+      </Link>
+    );
+  if (status === "closed") return <p className="py-3 text-center text-sm text-[#4F5F57]">You closed this job.</p>;
   if (status === "declined") return <p className="py-3 text-center text-sm text-[#4F5F57]">You declined this proposal.</p>;
   return (
     <button type="button" onClick={onHire} className="h-[52px] w-full rounded-full bg-ink text-[15px] font-bold text-paper active:scale-[0.99]">

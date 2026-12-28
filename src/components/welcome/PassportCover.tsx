@@ -267,7 +267,8 @@ export function PassportCover() {
                 </em>
               </h1>
               <p className="rise mt-2 text-sm leading-relaxed text-paper/70 [animation-delay:1.2s]">
-                Find work or hire on Pi. Agree the price, scope and milestones. Keppa holds the payment for each milestone until it's approved or settled.
+                {/* Short on the phone; the laptop has room for the price, scope and milestones part */}
+                Find work or hire on Pi. Keppa holds each payment until it's approved or settled.
               </p>
 
               <div className="rise mt-6 [animation-delay:1.4s]">
@@ -275,7 +276,7 @@ export function PassportCover() {
                   <button
                     onClick={handleSignIn}
                     disabled={signIn.isPending || open}
-                    className="h-12 w-full rounded-full bg-paper text-base font-bold text-ink transition-transform active:scale-[0.98] disabled:opacity-70"
+                    className="h-[50px] w-full rounded-full bg-paper text-base font-bold text-ink transition-transform active:scale-[0.98] disabled:opacity-70"
                   >
                     {signIn.isPending ? "Signing in…" : "Sign in with Pi"}
                   </button>
@@ -296,17 +297,15 @@ export function PassportCover() {
                   </p>
                 )}
 
-                {/* Anyone can look at jobs, no sign-in needed */}
-                <Link
-                  to="/jobs"
-                  className="mt-2 flex h-12 w-full items-center justify-center rounded-full border-[1.5px] border-paper/40 text-[15px] font-semibold active:scale-[0.98]"
-                >
-                  Browse jobs
-                </Link>
-
-                <p className="mt-3.5 text-center text-[13px] text-paper/70">
-                  Hiring? Posting a job is free.{" "}
-                  <button type="button" onClick={() => setShowHow("client")} className="text-paper underline">
+                {/* One big button; looking around and the story are quiet links under it */}
+                <p className="mt-4 flex items-center justify-center gap-3 text-sm text-paper/85">
+                  <Link to="/jobs" className="underline underline-offset-4">
+                    Browse jobs
+                  </Link>
+                  <span className="text-paper/40" aria-hidden="true">
+                    ·
+                  </span>
+                  <button type="button" onClick={() => setShowHow("freelancer")} className="underline underline-offset-4">
                     See how it works
                   </button>
                 </p>

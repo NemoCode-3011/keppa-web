@@ -129,6 +129,7 @@ const PROPOSAL_TAG: Record<MyProposal["status"], { label: string; className: str
   offer: { label: "Offer received", className: "bg-ink text-lime" },
   hired: { label: "Hired", className: "bg-lime text-ink" },
   declined: { label: "Declined", className: "bg-[#E9E6DC] text-[#6F7C75]" },
+  closed: { label: "Job closed", className: "bg-[#E9E6DC] text-[#6F7C75]" },
 };
 
 // Everything on Home below the top card, for one mode. Empty sections don't show at all.
@@ -138,7 +139,8 @@ function Sections({ data }: { data: DashboardData }) {
   const nothing =
     data.waitingOnYou.length === 0 &&
     data.active.length === 0 &&
-    (working ? data.proposals.length === 0 && !offers?.length : data.posts.length === 0);
+    !offers?.length &&
+    (working ? data.proposals.length === 0 : data.posts.length === 0);
 
   if (nothing) {
     return (
@@ -164,13 +166,15 @@ function Sections({ data }: { data: DashboardData }) {
 
   return (
     <>
-      {working && offers && offers.length > 0 && (
-        <Section title="Offers for you">
+      {offers && offers.length > 0 && (
+        <Section title={working ? "Offers for you" : "Counter-offers for you"}>
           <div className="space-y-2">
             {offers.map((o) => (
               <Link key={o.id} to={`/offers/${o.id}`} className="flex items-center justify-between gap-3 rounded-2xl bg-ink px-3.5 py-3 text-paper">
                 <span className="min-w-0">
-                  <span className="block text-[11px] text-[#C9D6CF]">@{o.client} sent you an offer</span>
+                  <span className="block text-[11px] text-[#C9D6CF]">
+                    @{o.latestBy} sent you {o.versions.length > 1 ? "a counter-offer" : "an offer"}
+                  </span>
                   <span className="block truncate text-sm font-semibold">{o.jobTitle}</span>
                 </span>
                 <span className="shrink-0 text-[22px] font-extrabold leading-none font-stretch-[70%]">{formatPi(o.total)} Pi</span>
@@ -228,7 +232,7 @@ function Sections({ data }: { data: DashboardData }) {
                 key={p.id}
                 to={`/jobs/${p.jobId}`}
                 className={`flex items-center justify-between gap-3 border-b border-[#EEEAE0] px-3.5 py-2.5 text-[13px] last:border-0 ${
-                  p.status === "declined" ? "text-[#6F7C75]" : ""
+                  p.status === "declined" || p.status === "closed" ? "text-[#6F7C75]" : ""
                 }`}
               >
                 <span className="truncate">{p.jobTitle}</span>

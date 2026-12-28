@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
 import { startPayment } from "../lib/pi";
 import { delay } from "./mocks";
-import { addEvent, currentUser, db, named, save, type DbContract } from "./mock/db";
+import { addEvent, currentUser, db, named, proposalCount, save, type DbContract } from "./mock/db";
 import { formatPi } from "../lib/format";
 import type { Dashboard, JobSummary, MyProposal, Role, WaitingItem } from "../types/models";
 
@@ -48,7 +48,7 @@ function mockDashboard(): Dashboard {
     });
   }
 
-  const proposalStatus: Record<string, MyProposal["status"]> = { pending: "sent", offered: "offer", hired: "hired", declined: "declined" };
+  const proposalStatus: Record<string, MyProposal["status"]> = { pending: "sent", offered: "offer", hired: "hired", declined: "declined", closed: "closed" };
   const jobTitle = (id: string) => data.posts.find((p) => p.id === id)?.title ?? "";
 
   return {
@@ -70,7 +70,7 @@ function mockDashboard(): Dashboard {
       type === "client"
         ? data.posts
             .filter((p) => p.client === me && p.status === "open")
-            .map((p) => ({ id: p.id, title: p.title, budget: p.budget, postedAt: p.postedAt, proposals: data.proposals.filter((x) => x.jobId === p.id).length }))
+            .map((p) => ({ id: p.id, title: p.title, budget: p.budget, postedAt: p.postedAt, proposals: proposalCount(p.id) }))
         : [],
   };
 }
@@ -129,6 +129,7 @@ export interface JobStage {
   fee: string; // Keppa's fee on top, paid by the client when funding
   dueAt: string;
   status: StageStatus;
+  deliverables?: string; // what was agreed for this payment, from the accepted offer
   note?: string; // what the freelancer said they delivered
   holdReason?: string; // the client's words when they paused it
   reviewAt?: string; // when Keppa steps in if the two haven't sorted it out

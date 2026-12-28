@@ -82,7 +82,11 @@ export default function Proposals() {
                 <p className="mt-2.5 line-clamp-2 text-[13px] leading-relaxed text-[#3F5148]">{p.coverLetter}</p>
 
                 {p.status === "offered" ? (
-                  <p className="mt-3 text-[13px] font-semibold text-moss">Offer sent · waiting for @{p.freelancer.username}</p>
+                  <Link to={p.offerId ? `/offers/${p.offerId}` : `/proposals/${p.id}`} className="mt-3 block text-[13px] font-semibold text-moss underline">
+                    Offer sent · view offer
+                  </Link>
+                ) : p.status === "closed" ? (
+                  <p className="mt-3 text-[13px] text-[#6F7C75]">Job closed</p>
                 ) : (
                   <div className="mt-3 flex gap-2">
                     <Link

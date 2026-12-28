@@ -34,6 +34,14 @@ export default function App() {
               </RequireAuth>
             }
           />
+          <Route
+            path="/jobs/:id/edit"
+            element={
+              <RequireAuth only="client">
+                <PostJob key="edit" />
+              </RequireAuth>
+            }
+          />
           {/* Shown once after the very first sign-in: find work or hire */}
           <Route
             path="/start"
@@ -67,7 +75,7 @@ export default function App() {
           <Route
             path="/offers/:id"
             element={
-              <RequireAuth only="freelancer">
+              <RequireAuth>
                 <Offer />
               </RequireAuth>
             }

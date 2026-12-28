@@ -39,7 +39,7 @@ export interface DbPost {
   budget: string;
   deadline: string;
   postedAt: string;
-  status: "open" | "hired"; // hired = an offer was accepted, so it's off the board
+  status: "open" | "hired" | "closed"; // hired or closed: off the board
 }
 
 export interface DbProposal {
@@ -50,8 +50,17 @@ export interface DbProposal {
   paidBy: "project" | "milestone";
   milestones: ProposedMilestone[];
   total: string;
-  status: "pending" | "declined" | "offered" | "hired";
+  status: "pending" | "declined" | "offered" | "hired" | "closed"; // closed: the client closed the job
   sentAt: string;
+}
+
+// One round of an offer. The client sends the first; after that either side can counter.
+export interface OfferVersion {
+  by: string; // who sent this version
+  milestones: ProposedMilestone[];
+  total: string;
+  note: string;
+  at: string;
 }
 
 export interface DbOffer {
@@ -60,11 +69,9 @@ export interface DbOffer {
   proposalId: string;
   client: string;
   freelancer: string;
-  milestones: ProposedMilestone[];
-  total: string;
+  versions: OfferVersion[]; // oldest first; only the last one can be accepted
   status: "sent" | "accepted" | "declined";
   contractId: string | null;
-  sentAt: string;
 }
 
 export interface DbContract {
@@ -100,7 +107,7 @@ export interface Db {
 
 export const DB_KEY = "keppa-demo-v1";
 const USER_KEY = "keppa-demo-user";
-const VERSION = 1;
+const VERSION = 2; // bump when the starting story changes, so old demo data is replaced
 
 let cache: Db | null = null;
 
@@ -244,30 +251,40 @@ function seed(): Db {
     post("job-shopflyer", "kemi", "Shop flyer", "Design", 500, 6, 24 * 9, "A flyer for Kemi's shop, in two steps.", "hired"),
   ];
 
-  const ms = (title: string, amount: number, dueIn: number) => ({ title, amount: pi(amount), dueAt: days(dueIn) });
-  const bakeryPlan = [ms("Logo", 300, 7), ms("Colours and fonts", 200, 12), ms("Menu design", 400, 19)];
+  const ms = (title: string, amount: number, dueIn: number, deliverables: string) => ({ title, amount: pi(amount), dueAt: days(dueIn), deliverables });
+  const bakeryPlan = [
+    ms("Logo", 300, 7, "Logo in PNG and SVG, 2 rounds of changes"),
+    ms("Colours and fonts", 200, 12, "Colour palette and 2 fonts, in a one-page guide"),
+    ms("Menu design", 400, 19, "A one-page menu, print and WhatsApp versions"),
+  ];
 
   const proposals: DbProposal[] = [
     { id: "pr-bakery", jobId: "job-bakery", freelancer: "tunde", coverLetter: "I've done brand kits for 3 food shops. I'll send first logo ideas in 4 days, then colours, then the menu.", paidBy: "milestone", milestones: bakeryPlan, total: pi(900), status: "offered", sentAt: hours(-28) },
-    { id: "pr-kola", jobId: "job-flyer", freelancer: "kola", coverLetter: "I've made flyers for 6 shops in the last year. Two layouts in 2 days, then I polish the one you pick. Print and WhatsApp versions included.", paidBy: "milestone", milestones: [ms("Two layouts", 200, 3), ms("Final flyer and print file", 300, 7)], total: pi(500), status: "pending", sentAt: hours(-10) },
-    { id: "pr-bisi", jobId: "job-flyer", freelancer: "bisi", coverLetter: "I'm a designer starting out. I made flyers for friends' shops, and I'd love to do this one well. I can finish in 5 days.", paidBy: "project", milestones: [ms("Flyer for the bakery's opening day", 450, 5)], total: pi(450), status: "pending", sentAt: hours(-14) },
-    { id: "pr-ife", jobId: "job-flyer", freelancer: "ife", coverLetter: "Simple, bold and easy to read on a small screen. I'll add a QR code to your WhatsApp. One round of changes included.", paidBy: "project", milestones: [ms("Flyer for the bakery's opening day", 600, 6)], total: pi(600), status: "pending", sentAt: hours(-18) },
-    { id: "pr-landing", jobId: "job-landing", freelancer: "tunde", coverLetter: "I design and build simple landing pages. I can finish in 8 days.", paidBy: "project", milestones: [ms("Landing page for a tutoring app", 1400, 8)], total: pi(1400), status: "pending", sentAt: hours(-20) },
-    { id: "pr-photos", jobId: "job-photos", freelancer: "tunde", coverLetter: "I can edit all 40 in 3 days.", paidBy: "project", milestones: [ms("Edit 40 product photos", 600, 3)], total: pi(600), status: "declined", sentAt: hours(-40) },
-    { id: "pr-shop", jobId: "job-shopflyer", freelancer: "tunde", coverLetter: "Happy to help.", paidBy: "milestone", milestones: [ms("Two layouts", 200, -3), ms("Final flyer", 300, 3)], total: pi(500), status: "hired", sentAt: days(-9) },
+    { id: "pr-kola", jobId: "job-flyer", freelancer: "kola", coverLetter: "I've made flyers for 6 shops in the last year. Two layouts in 2 days, then I polish the one you pick. Print and WhatsApp versions included.", paidBy: "milestone", milestones: [ms("Two layouts", 200, 3, "Two flyer layouts to choose from"), ms("Final flyer and print file", 300, 7, "Final flyer, print file and WhatsApp image")], total: pi(500), status: "pending", sentAt: hours(-10) },
+    { id: "pr-bisi", jobId: "job-flyer", freelancer: "bisi", coverLetter: "I'm a designer starting out. I made flyers for friends' shops, and I'd love to do this one well. I can finish in 5 days.", paidBy: "project", milestones: [ms("Flyer for the bakery's opening day", 450, 5, "One flyer, print and WhatsApp versions")], total: pi(450), status: "pending", sentAt: hours(-14) },
+    { id: "pr-ife", jobId: "job-flyer", freelancer: "ife", coverLetter: "Simple, bold and easy to read on a small screen. I'll add a QR code to your WhatsApp. One round of changes included.", paidBy: "project", milestones: [ms("Flyer for the bakery's opening day", 600, 6, "One flyer with a WhatsApp QR code, one round of changes")], total: pi(600), status: "pending", sentAt: hours(-18) },
+    { id: "pr-landing", jobId: "job-landing", freelancer: "tunde", coverLetter: "I design and build simple landing pages. I can finish in 8 days.", paidBy: "project", milestones: [ms("Landing page for a tutoring app", 1400, 8, "A live one-page site with a sign-up form")], total: pi(1400), status: "pending", sentAt: hours(-20) },
+    { id: "pr-photos", jobId: "job-photos", freelancer: "tunde", coverLetter: "I can edit all 40 in 3 days.", paidBy: "project", milestones: [ms("Edit 40 product photos", 600, 3, "40 edited photos on a white background")], total: pi(600), status: "declined", sentAt: hours(-40) },
+    { id: "pr-shop", jobId: "job-shopflyer", freelancer: "tunde", coverLetter: "Happy to help.", paidBy: "milestone", milestones: [ms("Two layouts", 200, -3, "Two layouts"), ms("Final flyer", 300, 3, "Final flyer and print file")], total: pi(500), status: "hired", sentAt: days(-9) },
   ];
 
   const offers: DbOffer[] = [
-    { id: "of-bakery", jobId: "job-bakery", proposalId: "pr-bakery", client: "ada", freelancer: "tunde", milestones: bakeryPlan, total: pi(900), status: "sent", contractId: null, sentAt: hours(-2) },
-    { id: "of-shop", jobId: "job-shopflyer", proposalId: "pr-shop", client: "kemi", freelancer: "tunde", milestones: [ms("Two layouts", 200, -3), ms("Final flyer", 300, 3)], total: pi(500), status: "accepted", contractId: "c-shop", sentAt: days(-8) },
+    {
+      id: "of-bakery", jobId: "job-bakery", proposalId: "pr-bakery", client: "ada", freelancer: "tunde", status: "sent", contractId: null,
+      versions: [{ by: "ada", milestones: bakeryPlan, total: pi(900), note: "Green and gold, like our old sign, please.", at: hours(-2) }],
+    },
+    {
+      id: "of-shop", jobId: "job-shopflyer", proposalId: "pr-shop", client: "kemi", freelancer: "tunde", status: "accepted", contractId: "c-shop",
+      versions: [{ by: "kemi", milestones: [ms("Two layouts", 200, -3, "Two layouts"), ms("Final flyer", 300, 3, "Final flyer and print file")], total: pi(500), note: "", at: days(-8) }],
+    },
   ];
 
   const contracts: DbContract[] = [
     {
       id: "c-shop", jobId: "job-shopflyer", title: "Shop flyer", client: "kemi", freelancer: "tunde", status: "active", reviewed: false,
       stages: [
-        stage("ms-shop-1", 1, "Two layouts", 200, -3, "paid", { paidAt: days(-2) }),
-        stage("ms-shop-2", 2, "Final flyer", 300, 3, "in_progress"),
+        stage("ms-shop-1", 1, "Two layouts", 200, -3, "paid", { paidAt: days(-2), deliverables: "Two layouts" }),
+        stage("ms-shop-2", 2, "Final flyer", 300, 3, "in_progress", { deliverables: "Final flyer and print file" }),
       ],
     },
   ];
@@ -300,3 +317,7 @@ function seed(): Db {
 
   return { version: VERSION, users, posts, proposals, offers, contracts, conversations, reports: [] };
 }
+
+// How many proposals a job shows: the same number on the board, on Home and on the proposals list.
+// Declined ones are left out, because the client's list hides them.
+export const proposalCount = (jobId: string) => db().proposals.filter((x) => x.jobId === jobId && x.status !== "declined").length;

@@ -253,6 +253,7 @@ export default function Job() {
               </div>
               <p className="text-[26px] font-extrabold leading-none font-stretch-[70%]">{formatPi(current.amount)} Pi</p>
             </div>
+            {current.deliverables && <p className="mt-1.5 text-xs text-[#6F7C75]">Agreed: {current.deliverables}</p>}
             {pausedLead(current, job) && <p className="mt-2.5 text-sm font-bold">{pausedLead(current, job)}</p>}
 
             {/* The client's reason for pausing, in their own words */}

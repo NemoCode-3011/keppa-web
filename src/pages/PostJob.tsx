@@ -1,12 +1,12 @@
-import { useState, type ReactNode } from "react";
-import { Link } from "react-router";
+import { useEffect, useState, type ReactNode } from "react";
+import { Link, useNavigate, useParams } from "react-router";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { ArrowLeft, Check } from "lucide-react";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
-import { SKILLS, usePostJob, type JobPost, type Skill } from "../api/jobBoard";
+import { SKILLS, useJobPost, usePostJob, useUpdateJob, type JobPost, type Skill } from "../api/jobBoard";
 import { JobPostCard } from "../components/jobboard/JobPostCard";
 import { share } from "../lib/pi";
 import { MIN_JOB_PI } from "../lib/rules";
@@ -42,10 +42,17 @@ function withFee(budget: string): string | null {
 }
 
 // For clients: post a job on the board. No parts here; freelancers suggest those when they apply.
+// The same form edits a job at /jobs/:id/edit, while it's still open.
 export default function PostJob() {
+  const { id = "" } = useParams();
+  const editing = Boolean(id);
+  const navigate = useNavigate();
   const user = useQueryClient().getQueryData<User>(["me"]);
   const clientName = user?.username ?? "you";
   const post = usePostJob();
+  const update = useUpdateJob(id);
+  const existing = useJobPost(id, user?.username ?? null);
+  const saving = post.isPending || update.isPending;
   const [posted, setPosted] = useState<JobPost | null>(null);
   // Fixed when the page opens, so the preview doesn't change on every keystroke
   const [openedAt] = useState(() => Date.now());
@@ -55,11 +62,25 @@ export default function PostJob() {
     handleSubmit,
     control,
     setValue,
+    reset,
     formState: { errors },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: { title: "", description: "", budget: "", deadline: "" },
   });
+
+  // Editing: fill the form with the job as it is now
+  const job = existing.data;
+  useEffect(() => {
+    if (!job) return;
+    reset({
+      title: job.title,
+      description: job.description,
+      skill: job.skill,
+      budget: String(Number(job.budget)),
+      deadline: new Date(job.deadline).toLocaleDateString("en-CA"), // "2026-12-24" in their own time
+    });
+  }, [job, reset]);
 
   const values = useWatch({ control });
   const total = withFee(values.budget ?? "");
@@ -77,17 +98,25 @@ export default function PostJob() {
   };
 
   function onSubmit(v: FormValues) {
-    post.mutate(
-      {
-        title: v.title.trim(),
-        description: v.description.trim(),
-        skill: v.skill,
-        budget: Number(v.budget).toFixed(7),
-        // Due at the end of that day, in the person's own time
-        deadline: new Date(`${v.deadline}T23:59:00`).toISOString(),
-      },
-      { onSuccess: setPosted, onError: () => toast("Couldn't post your job. Try again.") },
-    );
+    const input = {
+      title: v.title.trim(),
+      description: v.description.trim(),
+      skill: v.skill,
+      budget: Number(v.budget).toFixed(7),
+      // Due at the end of that day, in the person's own time
+      deadline: new Date(`${v.deadline}T23:59:00`).toISOString(),
+    };
+    if (editing) {
+      update.mutate(input, {
+        onSuccess: () => {
+          toast("Job updated");
+          navigate(`/jobs/${id}`);
+        },
+        onError: () => toast("Couldn't save your changes. Try again."),
+      });
+      return;
+    }
+    post.mutate(input, { onSuccess: setPosted, onError: () => toast("Couldn't post your job. Try again.") });
   }
 
   async function shareJob(job: JobPost) {
@@ -97,6 +126,18 @@ export default function PostJob() {
   }
 
   if (posted) return <Posted job={posted} onShare={() => shareJob(posted)} />;
+  if (editing && existing.isPending) return <p className="min-h-dvh bg-paper pt-24 text-center text-[#4F5F57]">Opening your job…</p>;
+  if (editing && (!job || !job.isMine || !job.open)) {
+    return (
+      <div className="min-h-dvh bg-paper px-6 pt-24 text-center text-ink">
+        <p className="text-lg font-bold">{job?.isMine ? "This job can't be changed now." : "Couldn't open this job."}</p>
+        {job?.isMine && <p className="mt-2 text-sm text-[#4F5F57]">Jobs can only be edited while they're open.</p>}
+        <Link to={job ? `/jobs/${job.id}` : "/home"} className="mt-4 inline-flex h-11 items-center rounded-full bg-ink px-5 text-sm font-semibold text-paper">
+          Back
+        </Link>
+      </div>
+    );
+  }
 
   const skill = values.skill;
   const note = (
@@ -113,12 +154,17 @@ export default function PostJob() {
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="min-h-dvh bg-paper pb-44 text-ink lg:pb-16">
       <div className="mx-auto max-w-md px-4 pt-4 lg:grid lg:max-w-5xl lg:grid-cols-[1fr_380px] lg:gap-14 lg:px-10 lg:pt-12">
         <div>
-          <Link to="/home" className="inline-flex items-center gap-1.5 text-[13px] text-[#4F5F57]">
-            <ArrowLeft size={15} aria-hidden /> Home
+          <Link to={editing ? `/jobs/${id}` : "/home"} className="inline-flex items-center gap-1.5 text-[13px] text-[#4F5F57]">
+            <ArrowLeft size={15} aria-hidden /> {editing ? "Back to the job" : "Home"}
           </Link>
           <h1 className="mt-3 text-[44px] font-extrabold uppercase leading-[0.9] font-stretch-[62%] lg:text-[72px]">
-            Post a job
+            {editing ? "Edit job" : "Post a job"}
           </h1>
+          {editing && job && job.applicants > 0 && (
+            <p className="mt-2 text-[13px] text-[#4F5F57]">
+              {job.applicants} {job.applicants === 1 ? "person has" : "people have"} applied. Their proposals stay as they sent them.
+            </p>
+          )}
 
           <Field label="What do you need done?" error={errors.title?.message}>
             <input {...register("title")} placeholder="A logo for my bakery" className={inputClass} maxLength={80} />
@@ -168,7 +214,7 @@ export default function PostJob() {
           {/* Laptop: the note and button sit under the form */}
           <div className="mt-8 hidden space-y-4 lg:block">
             {note}
-            <SubmitButton pending={post.isPending} />
+            <SubmitButton pending={saving} editing={editing} />
           </div>
         </div>
 
@@ -184,7 +230,7 @@ export default function PostJob() {
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-paper px-4 pb-[max(14px,env(safe-area-inset-bottom))] pt-3 lg:hidden">
         <div className="mx-auto max-w-md space-y-3">
           {note}
-          <SubmitButton pending={post.isPending} />
+          <SubmitButton pending={saving} editing={editing} />
         </div>
       </div>
     </form>
@@ -206,14 +252,14 @@ function Field({ label, error, group = false, children }: { label: string; error
   );
 }
 
-function SubmitButton({ pending }: { pending: boolean }) {
+function SubmitButton({ pending, editing }: { pending: boolean; editing: boolean }) {
   return (
     <button
       type="submit"
       disabled={pending}
       className="h-[52px] w-full rounded-full bg-ink text-[15px] font-bold text-paper active:scale-[0.99] disabled:opacity-70"
     >
-      {pending ? "Posting…" : "Post job"}
+      {pending ? "Saving…" : editing ? "Save changes" : "Post job"}
     </button>
   );
 }

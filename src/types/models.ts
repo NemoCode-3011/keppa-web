@@ -54,7 +54,7 @@ export interface MyProposal {
   jobId: string;
   jobTitle: string;
   total: string;
-  status: "sent" | "offer" | "hired" | "declined";
+  status: "sent" | "offer" | "hired" | "declined" | "closed";
 }
 
 // A job the client posted that's still taking proposals.

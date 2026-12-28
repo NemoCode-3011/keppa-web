@@ -5,7 +5,7 @@ import { useSubmitProposal, type JobPostDetail } from "../../api/jobBoard";
 import { formatPi } from "../../lib/format";
 import { MIN_JOB_PI } from "../../lib/rules";
 import { MilestoneEditor } from "./MilestoneEditor";
-import { cents, fieldClass, milestoneProblem, priceFormat, shortDate, showPi, toIso, today, type MilestoneDraft } from "../../lib/milestones";
+import { cents, fieldClass, fromDrafts, milestoneProblem, priceFormat, shortDate, showPi, toIso, today, type MilestoneDraft } from "../../lib/milestones";
 
 type Props = { job: JobPostDetail; open: boolean; onClose: () => void };
 
@@ -19,6 +19,7 @@ export function ProposalSheet({ job, open, onClose }: Props) {
   const [paidBy, setPaidBy] = useState<"project" | "milestone">("project");
   const [bid, setBid] = useState(formatPi(job.budget).replace(/,/g, ""));
   const [doneBy, setDoneBy] = useState(deadline);
+  const [delivers, setDelivers] = useState(""); // by project: what the client gets for the whole job
   const [milestones, setMilestones] = useState<MilestoneDraft[]>([]);
   const [error, setError] = useState<string | null>(null);
 
@@ -29,7 +30,7 @@ export function ProposalSheet({ job, open, onClose }: Props) {
   function pickMilestones() {
     setPaidBy("milestone");
     // Start from the bid so far, as one milestone they can split up
-    if (milestones.length === 0) setMilestones([{ title: "", amount: bid, date: doneBy }]);
+    if (milestones.length === 0) setMilestones([{ title: "", amount: bid, date: doneBy, deliverables: delivers }]);
   }
 
   // The first problem in plain words, or null when it's ready to send
@@ -39,6 +40,7 @@ export function ProposalSheet({ job, open, onClose }: Props) {
       if (!priceFormat.test(bid.trim())) return "Enter your bid as a number, like 120.";
       if (Number(bid) < MIN_JOB_PI) return `Bids start at ${MIN_JOB_PI} Pi.`;
       if (!doneBy || doneBy <= today()) return "Pick a finish date after today.";
+      if (!delivers.trim()) return "Say what the client gets when you finish.";
       return null;
     }
     return milestoneProblem(milestones) ?? (totalCents < MIN_JOB_PI * 100 ? `Bids start at ${MIN_JOB_PI} Pi in total.` : null);
@@ -52,8 +54,8 @@ export function ProposalSheet({ job, open, onClose }: Props) {
     }
     const list =
       paidBy === "project"
-        ? [{ title: job.title, amount: Number(bid).toFixed(7), dueAt: toIso(doneBy) }]
-        : milestones.map((m) => ({ title: m.title.trim(), amount: Number(m.amount).toFixed(7), dueAt: toIso(m.date) }));
+        ? [{ title: job.title, amount: Number(bid).toFixed(7), dueAt: toIso(doneBy), deliverables: delivers.trim() }]
+        : fromDrafts(milestones);
     submit.mutate(
       { coverLetter: coverLetter.trim(), paidBy, milestones: list },
       { onError: () => setError("Couldn't send your proposal. Try again.") },
@@ -115,6 +117,16 @@ export function ProposalSheet({ job, open, onClose }: Props) {
           <label>
             <span className="text-[13px] font-semibold">Done by</span>
             <input type="date" value={doneBy} min={today()} onChange={(e) => setDoneBy(e.target.value)} className={`${fieldClass} mt-1.5`} />
+          </label>
+          <label className="col-span-2">
+            <span className="text-[13px] font-semibold">What you'll deliver</span>
+            <input
+              value={delivers}
+              onChange={(e) => setDelivers(e.target.value)}
+              maxLength={200}
+              placeholder="e.g. logo, colours and menu, with print files"
+              className={`${fieldClass} mt-1.5`}
+            />
           </label>
         </div>
       ) : (
