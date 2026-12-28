@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { useJobPost } from "../api/jobBoard";
 import { useProposals, useSetProposalStatus, type Proposal } from "../api/hiring";
 import { Avatar, FreelancerRecord } from "../components/jobboard/People";
+import { NotYours } from "../components/layout/NotYours";
 import { formatPi } from "../lib/format";
 import type { User } from "../types/models";
 
@@ -12,7 +13,7 @@ import type { User } from "../types/models";
 export default function Proposals() {
   const { id = "" } = useParams();
   const user = useQueryClient().getQueryData<User>(["me"]);
-  const { data: job } = useJobPost(id, user?.username ?? null);
+  const { data: job, isPending: jobPending } = useJobPost(id, user?.username ?? null);
   const { data: proposals, isPending, isError, refetch } = useProposals(id);
   const setStatus = useSetProposalStatus(id);
 
@@ -28,6 +29,9 @@ export default function Proposals() {
       },
     );
   }
+
+  // Proposals are private to the client who posted the job
+  if (!jobPending && (!job || !job.isMine)) return <NotYours what="the client who posted this job" />;
 
   return (
     <div className="min-h-dvh bg-paper pb-12 text-ink">

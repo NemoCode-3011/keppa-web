@@ -1,8 +1,11 @@
 import { Link, useParams } from "react-router";
+import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Check } from "lucide-react";
 import { toast } from "sonner";
 import { useAnswerOffer, useOffer } from "../api/hiring";
 import { Avatar } from "../components/jobboard/People";
+import { NotYours } from "../components/layout/NotYours";
+import type { User } from "../types/models";
 import { formatPi } from "../lib/format";
 import { RELEASE_AFTER_DAYS } from "../lib/rules";
 
@@ -11,6 +14,7 @@ const shortDate = (iso: string) => new Date(iso).toLocaleDateString("en", { day:
 // The freelancer's side: an offer from a client, to accept or decline
 export default function Offer() {
   const { id = "" } = useParams();
+  const user = useQueryClient().getQueryData<User>(["me"]);
   const { data: offer, isPending, error } = useOffer(id);
   const answer = useAnswerOffer(id);
 
@@ -25,6 +29,9 @@ export default function Offer() {
       </div>
     );
   }
+
+  // Only the freelancer it was sent to can answer it
+  if (offer.freelancer !== user?.username) return <NotYours what="the freelancer this offer was sent to" />;
 
   const client = `@${offer.client}`;
   const respond = (a: "accept" | "decline") =>

@@ -1,7 +1,11 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router";
+import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ChevronRight } from "lucide-react";
 import { useProposal } from "../api/hiring";
+import { useJobPost } from "../api/jobBoard";
+import { NotYours } from "../components/layout/NotYours";
+import type { User } from "../types/models";
 import { Avatar, FreelancerRecord } from "../components/jobboard/People";
 import { OfferSheet } from "../components/jobboard/OfferSheet";
 import { formatPi } from "../lib/format";
@@ -11,10 +15,13 @@ const shortDate = (iso: string) => new Date(iso).toLocaleDateString("en", { day:
 // One proposal in full, for the client deciding who to hire
 export default function ProposalView() {
   const { id = "" } = useParams();
+  const user = useQueryClient().getQueryData<User>(["me"]);
   const { data: p, isPending, error } = useProposal(id);
+  // Which job it's for tells us whether the person looking is that job's client
+  const { data: job, isPending: jobPending } = useJobPost(p?.jobId ?? "", user?.username ?? null);
   const [hiring, setHiring] = useState(false);
 
-  if (isPending) return <p className="min-h-dvh bg-paper pt-24 text-center text-[#4F5F57]">Opening the proposal…</p>;
+  if (isPending || (p && jobPending)) return <p className="min-h-dvh bg-paper pt-24 text-center text-[#4F5F57]">Opening the proposal…</p>;
   if (error || !p) {
     return (
       <div className="min-h-dvh bg-paper px-6 pt-24 text-center text-ink">
@@ -25,6 +32,8 @@ export default function ProposalView() {
       </div>
     );
   }
+
+  if (!job || !job.isMine) return <NotYours what="the client who posted this job" />;
 
   const name = `@${p.freelancer.username}`;
 
