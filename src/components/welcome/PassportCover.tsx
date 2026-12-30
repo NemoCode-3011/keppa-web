@@ -192,13 +192,14 @@ export function PassportCover() {
             />
 
             {/* Same quiet label style as the laptop: the label on the left, Pi on the right */}
-            <div className="rise relative flex items-center justify-between">
+            <div className="rise relative mb-8 flex items-center justify-between">
               <p className="text-[11px] font-semibold tracking-[0.2em] text-paper/60">WORK PASSPORT</p>
               <p className="text-xs text-paper/55">Works on Pi Network</p>
             </div>
 
-            {/* The emblem, with its holographic foil */}
-            <div className="relative mx-auto mt-12 flex h-23 w-23 items-center justify-center overflow-hidden rounded-3xl border-[1.5px] border-lime shadow-[0_0_44px_rgba(200,242,90,.18)]">
+            {/* The emblem, with its holographic foil. mt-auto here and on the headline split the spare
+                height evenly, so tall and short phones both get an even gap instead of one big one */}
+            <div className="relative mx-auto mt-auto flex h-23 w-23 items-center justify-center overflow-hidden rounded-3xl border-[1.5px] border-lime shadow-[0_0_44px_rgba(200,242,90,.18)]">
               <svg
                 width="58"
                 height="58"
@@ -256,7 +257,7 @@ export function PassportCover() {
               </span>
             </div>
 
-            <div className="relative mt-auto">
+            <div className="relative mt-auto pt-8">
               {/* Say plainly what Keppa does, same promise as the laptop welcome */}
               <h1 className="text-[30px] font-extrabold leading-[1.03] tracking-tight font-stretch-115%">
                 <span className="rise block [animation-delay:0.8s]">

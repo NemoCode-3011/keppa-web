@@ -124,19 +124,20 @@ export function LaptopWelcome() {
                 </div>
               </div>
 
-              {/* Two glass chips, placed over the giant letters so the glass has something to blur */}
-              <div className="glass fade-up absolute -left-56 top-[64%] z-20 flex items-center gap-2.5 whitespace-nowrap rounded-[14px] py-2.5 pl-2.5 pr-4 [animation-delay:900ms]">
-                <span className="flex size-8.5 items-center justify-center rounded-full bg-paper font-extrabold text-ink">A</span>
+              {/* Two glass chips, placed over the giant letters so the glass has something to blur.
+                  Kept smaller and a little faded, so the passport and the headline stay the focus. */}
+              <div className="glass fade-up absolute -left-52 top-[64%] z-20 flex items-center gap-2 whitespace-nowrap rounded-xl py-2 pl-2 pr-3.5 opacity-85 [animation-delay:900ms]">
+                <span className="flex size-7 items-center justify-center rounded-full bg-paper text-sm font-extrabold text-ink">A</span>
                 <div>
-                  <p className="text-xs text-paper/60">Ada paid before you started</p>
-                  <p className="text-[17px] font-extrabold">300 Pi safe with Keppa</p>
+                  <p className="text-[11px] text-paper/60">Ada paid before you started</p>
+                  <p className="text-sm font-bold">300 Pi safe with Keppa</p>
                 </div>
               </div>
-              <div className="glass fade-up absolute -right-52 top-[6%] z-20 flex items-center gap-2.5 whitespace-nowrap rounded-[14px] py-2.5 pl-2.5 pr-4 [animation-delay:1050ms]">
-                <span className="flex size-8.5 items-center justify-center rounded-full bg-lime font-black text-ink">✓</span>
+              <div className="glass fade-up absolute -right-48 top-[6%] z-20 flex items-center gap-2 whitespace-nowrap rounded-xl py-2 pl-2 pr-3.5 opacity-85 [animation-delay:1050ms]">
+                <span className="flex size-7 items-center justify-center rounded-full bg-lime text-sm font-black text-ink">✓</span>
                 <div>
-                  <p className="text-xs text-paper/60">You sent the logo</p>
-                  <p className="text-[17px] font-extrabold">300 Pi paid to you</p>
+                  <p className="text-[11px] text-paper/60">You sent the logo</p>
+                  <p className="text-sm font-bold">300 Pi paid to you</p>
                 </div>
               </div>
             </div>
@@ -176,6 +177,7 @@ export function LaptopWelcome() {
               >
                 Browse jobs
               </Link>
+              {/* The one way into the story. It has its own freelancer / client switch */}
               <button type="button" onClick={() => setShowHow("freelancer")} className="ml-5 h-11 text-[15px] underline">
                 See how it works
               </button>
@@ -185,12 +187,7 @@ export function LaptopWelcome() {
               <p className="text-[15px] leading-normal text-paper/70">
                 Find work or hire on Pi. Agree the price, scope and milestones. Keppa holds the payment for each milestone until it's approved or settled.
               </p>
-              <p className="mt-3.5 text-[13px] text-paper/60">
-                Hiring? Posting a job is free.{" "}
-                <button type="button" onClick={() => setShowHow("client")} className="text-paper underline">
-                  See how it works
-                </button>
-              </p>
+              <p className="mt-3.5 text-[13px] text-paper/60">Hiring? Posting a job is free.</p>
             </div>
           </div>
         </main>
